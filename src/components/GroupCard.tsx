@@ -1,0 +1,110 @@
+import { memo } from 'react';
+import { data, defaultHqCounts, groupSetup, type RecipeGroup } from '../app/model';
+import { cancelSolve, requestSolve, solveKey, useSolveStatus } from '../app/solveStore';
+import type { MacroOptions } from '../macro/format';
+import type { Buffs, CrafterStats } from '../sim/settings';
+import { ResultView, StatusLine } from './Result';
+
+interface Props {
+  /** 搜尋字串（小寫）；有值時展開並標示符合的任務 */
+  highlight?: string;
+  group: RecipeGroup;
+  hqCounts: number[] | undefined;
+  setHqCounts: (key: string, counts: number[]) => void;
+  stats: CrafterStats;
+  buffs: Buffs;
+  macro: MacroOptions;
+}
+
+export const GroupCard = memo(function GroupCard({ highlight, group, hqCounts, setHqCounts, stats, buffs, macro }: Props) {
+  const setup = groupSetup(group, hqCounts, stats, buffs);
+  const s = setup.settings;
+  const key = solveKey(s);
+  const status = useSolveStatus(key);
+
+  const solveWithHq = (counts: number[]) => {
+    setHqCounts(group.key, counts);
+    const { settings } = groupSetup(group, counts, stats, buffs);
+    const newKey = solveKey(settings);
+    if (newKey !== key) cancelSolve(key);
+    void requestSolve(newKey, settings);
+  };
+  const solveNow = () => void requestSolve(key, s);
+
+  const hq = hqCounts ?? defaultHqCounts(group.mission, group.recipe);
+  const jobsCount = new Set(group.members.map((m) => m.mission.job)).size;
+  const itemNames = [...new Set(group.members.map((m) => m.recipe.name))];
+
+  return (
+    <article className="card group-card" id={`g-${group.label}`}>
+      <header className="group-head">
+        <span className={`rank rank-${group.rank.replace('+', 'p')}`}>{group.label}</span>
+        <div className="group-title">
+          <div className="group-stats">
+            進展 <b>{s.maxProgress}</b> · 品質 <b>{s.maxQuality}</b> · 耐久 <b>{s.maxDurability}</b>
+            {group.expert && <span className="tag warn">高難度</span>}
+            {setup.collectability && <span className="tag info">收藏品 {setup.collectability.join('/')}</span>}
+            {(s.initialQuality ?? 0) > 0 && <span className="tag gold-tag">初期品質 {s.initialQuality}</span>}
+            {group.ssh > 0 && <span className="tag info">宇宙穩手×{group.ssh}</span>}
+            {group.intermediate && <span className="tag">半成品</span>}
+          </div>
+          <details className="members" open={highlight ? true : undefined}>
+            <summary>
+              {itemNames.slice(0, 2).join('、')}
+              {itemNames.length > 2 && ` 等 ${itemNames.length} 種`}
+              <span className="muted">（{jobsCount} 職業共用，{group.members.length} 個任務配方）</span>
+            </summary>
+            <ul>
+              {group.members.map((m) => (
+                <li
+                  key={`${m.mission.id}-${m.recipe.id}`}
+                  className={highlight && matches(m, highlight) ? 'hit' : undefined}
+                >
+                  <span className="job-chip">{data.jobs[m.mission.job]?.abbr}</span>
+                  {m.mission.name}
+                  <span className="muted">
+                    {' '}
+                    → {m.recipe.name}
+                    {m.recipe.qty > 0 && ` ×${m.recipe.qty}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      </header>
+
+      {(group.recipe.ing.length > 0 || group.expert) && (
+        <div className="recipe-controls">
+          {group.recipe.ing.map((ing, i) => (
+            <label className="field inline" key={ing.item}>
+              <span>HQ {ing.name}</span>
+              <input
+                type="number"
+                min={0}
+                max={ing.amt}
+                value={hq[i] ?? 0}
+                onChange={(e) => {
+                  const v = Math.max(0, Math.min(ing.amt, Math.round(Number(e.target.value) || 0)));
+                  solveWithHq(hq.map((x, j) => (j === i ? v : x)));
+                }}
+              />
+              <span className="muted">/ {ing.amt}</span>
+            </label>
+          ))}
+          {group.expert && <span className="muted small-text">高難度配方有隨機狀態，巨集以「通常」狀態計算</span>}
+        </div>
+      )}
+
+      {status.kind === 'done' ? (
+        <ResultView status={status} setup={setup} recipe={group.recipe} macro={macro} />
+      ) : (
+        <StatusLine status={status} onSolve={solveNow} onCancel={() => cancelSolve(key)} />
+      )}
+    </article>
+  );
+});
+
+function matches(m: RecipeGroup['members'][number], q: string): boolean {
+  return `${m.mission.name} ${m.recipe.name}`.toLowerCase().includes(q);
+}

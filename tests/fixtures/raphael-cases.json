@@ -1,0 +1,969 @@
+{
+ "sim": [
+  {
+   "name": "test_random_926ae85b",
+   "settings": {
+    "max_cp": 50,
+    "max_durability": 60,
+    "max_progress": 33,
+    "max_quality": 150,
+    "base_progress": 4,
+    "base_quality": 38,
+    "job_level": 10,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": []
+   },
+   "actions": [
+    "BasicSynthesis",
+    "BasicTouch",
+    "BasicTouch"
+   ],
+   "expect": {
+    "cp": 14,
+    "durability": 30,
+    "progress": 4,
+    "quality": 76,
+    "iq": 0
+   }
+  },
+  {
+   "name": "test_random_3c721e47",
+   "settings": {
+    "max_cp": 500,
+    "max_durability": 80,
+    "max_progress": 3100,
+    "max_quality": 6800,
+    "base_progress": 240,
+    "base_quality": 307,
+    "job_level": 85,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": []
+   },
+   "actions": [
+    "MuscleMemory",
+    "Veneration",
+    "WasteNot",
+    "Groundwork",
+    "Manipulation",
+    "Innovation",
+    "PreparatoryTouch",
+    "PrudentTouch"
+   ],
+   "expect": {
+    "cp": 223,
+    "durability": 60,
+    "progress": 2520,
+    "quality": 1473
+   }
+  },
+  {
+   "name": "test_random_3ba90d3a",
+   "settings": {
+    "max_cp": 427,
+    "max_durability": 60,
+    "max_progress": 1080,
+    "max_quality": 9900,
+    "base_progress": 204,
+    "base_quality": 253,
+    "job_level": 81,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": []
+   },
+   "actions": [
+    "Veneration",
+    "CarefulSynthesis",
+    "CarefulSynthesis",
+    "PreparatoryTouch",
+    "MasterMend",
+    "Innovation",
+    "PrudentTouch",
+    "BasicTouch",
+    "StandardTouch"
+   ],
+   "expect": {
+    "cp": 188,
+    "durability": 25,
+    "progress": 918,
+    "quality": 2118,
+    "iq": 5
+   }
+  },
+  {
+   "name": "test_random_bce2650c",
+   "settings": {
+    "max_cp": 700,
+    "max_durability": 70,
+    "max_progress": 6600,
+    "max_quality": 14040,
+    "base_progress": 248,
+    "base_quality": 270,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": []
+   },
+   "actions": [
+    "MuscleMemory",
+    "WasteNot",
+    "Veneration",
+    "Groundwork",
+    "Groundwork",
+    "Groundwork",
+    "PrudentSynthesis",
+    "MasterMend",
+    "PrudentTouch",
+    "Innovation",
+    "PrudentTouch",
+    "PrudentTouch",
+    "PrudentTouch",
+    "PrudentTouch",
+    "MasterMend",
+    "Innovation",
+    "PrudentTouch",
+    "BasicTouch",
+    "StandardTouch",
+    "AdvancedTouch",
+    "GreatStrides",
+    "Innovation",
+    "Observe",
+    "AdvancedTouch",
+    "GreatStrides",
+    "ByregotsBlessing"
+   ],
+   "expect": {
+    "cp": 1,
+    "durability": 5,
+    "progress": 6323,
+    "quality": 11475
+   }
+  }
+ ],
+ "solver": [
+  {
+   "name": "rinascita_3700_3280",
+   "settings": {
+    "max_cp": 680,
+    "max_durability": 70,
+    "max_progress": 5060,
+    "max_quality": 12628,
+    "base_progress": 229,
+    "base_quality": 224,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 10623,
+    "steps": 26,
+    "duration": 70,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "pactmaker_3240_3130",
+   "settings": {
+    "max_cp": 600,
+    "max_durability": 70,
+    "max_progress": 4300,
+    "max_quality": 12800,
+    "base_progress": 200,
+    "base_quality": 215,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 8912,
+    "steps": 21,
+    "duration": 55,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "pactmaker_3240_3130_heart_and_soul",
+   "settings": {
+    "max_cp": 600,
+    "max_durability": 70,
+    "max_progress": 4300,
+    "max_quality": 12800,
+    "base_progress": 200,
+    "base_quality": 215,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": [
+     "TrainedEye",
+     "QuickInnovation"
+    ],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 9608,
+    "steps": 24,
+    "duration": 65,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "diadochos_4021_3660",
+   "settings": {
+    "max_cp": 640,
+    "max_durability": 70,
+    "max_progress": 6600,
+    "max_quality": 14040,
+    "base_progress": 249,
+    "base_quality": 247,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 9688,
+    "steps": 25,
+    "duration": 68,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "indagator_3858_4057",
+   "settings": {
+    "max_cp": 687,
+    "max_durability": 70,
+    "max_progress": 5720,
+    "max_quality": 12900,
+    "base_progress": 239,
+    "base_quality": 271,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 12793,
+    "steps": 27,
+    "duration": 72,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "rarefied_tacos_de_carne_asada_4785_4758",
+   "settings": {
+    "max_cp": 646,
+    "max_durability": 80,
+    "max_progress": 6600,
+    "max_quality": 12000,
+    "base_progress": 256,
+    "base_quality": 265,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": false
+   },
+   "expect": {
+    "capped_quality": 12000,
+    "steps": 21,
+    "duration": 56,
+    "overflow_quality": 123
+   }
+  },
+  {
+   "name": "stuffed_peppers_2",
+   "settings": {
+    "max_cp": 646,
+    "max_durability": 80,
+    "max_progress": 6300,
+    "max_quality": 11400,
+    "base_progress": 289,
+    "base_quality": 360,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 11400,
+    "steps": 15,
+    "duration": 42,
+    "overflow_quality": 336
+   }
+  },
+  {
+   "name": "stuffed_peppers_2_heart_and_soul",
+   "settings": {
+    "max_cp": 646,
+    "max_durability": 80,
+    "max_progress": 6300,
+    "max_quality": 11400,
+    "base_progress": 289,
+    "base_quality": 360,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": [
+     "TrainedEye",
+     "QuickInnovation"
+    ],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 11400,
+    "steps": 15,
+    "duration": 42,
+    "overflow_quality": 336
+   }
+  },
+  {
+   "name": "stuffed_peppers_2_quick_innovation",
+   "settings": {
+    "max_cp": 646,
+    "max_durability": 80,
+    "max_progress": 6300,
+    "max_quality": 11400,
+    "base_progress": 289,
+    "base_quality": 360,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": [
+     "TrainedEye",
+     "HeartAndSoul"
+    ],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 11400,
+    "steps": 15,
+    "duration": 42,
+    "overflow_quality": 336
+   }
+  },
+  {
+   "name": "rakaznar_lapidary_hammer_4462_4391",
+   "settings": {
+    "max_cp": 569,
+    "max_durability": 80,
+    "max_progress": 6600,
+    "max_quality": 6500,
+    "base_progress": 237,
+    "base_quality": 245,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 6500,
+    "steps": 16,
+    "duration": 43,
+    "overflow_quality": 369
+   }
+  },
+  {
+   "name": "black_star_4048_3997",
+   "settings": {
+    "max_cp": 596,
+    "max_durability": 40,
+    "max_progress": 3000,
+    "max_quality": 5500,
+    "base_progress": 250,
+    "base_quality": 312,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 5500,
+    "steps": 11,
+    "duration": 29,
+    "overflow_quality": 302
+   }
+  },
+  {
+   "name": "claro_walnut_lumber_4900_4800",
+   "settings": {
+    "max_cp": 620,
+    "max_durability": 40,
+    "max_progress": 3000,
+    "max_quality": 11000,
+    "base_progress": 300,
+    "base_quality": 368,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 11000,
+    "steps": 13,
+    "duration": 35,
+    "overflow_quality": 627
+   }
+  },
+  {
+   "name": "rakaznar_lapidary_hammer_4900_4800",
+   "settings": {
+    "max_cp": 620,
+    "max_durability": 80,
+    "max_progress": 6600,
+    "max_quality": 6000,
+    "base_progress": 261,
+    "base_quality": 266,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 6000,
+    "steps": 14,
+    "duration": 40,
+    "overflow_quality": 455
+   }
+  },
+  {
+   "name": "rarefied_tacos_de_carne_asada_4966_4817",
+   "settings": {
+    "max_cp": 626,
+    "max_durability": 80,
+    "max_progress": 6600,
+    "max_quality": 5400,
+    "base_progress": 264,
+    "base_quality": 267,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 5400,
+    "steps": 14,
+    "duration": 38,
+    "overflow_quality": 638
+   }
+  },
+  {
+   "name": "archeo_kingdom_broadsword_4966_4914",
+   "settings": {
+    "max_cp": 745,
+    "max_durability": 70,
+    "max_progress": 7500,
+    "max_quality": 8250,
+    "base_progress": 264,
+    "base_quality": 271,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 8250,
+    "steps": 17,
+    "duration": 46,
+    "overflow_quality": 339
+   }
+  },
+  {
+   "name": "hardened_survey_plank_5558_5216",
+   "settings": {
+    "max_cp": 753,
+    "max_durability": 20,
+    "max_progress": 4700,
+    "max_quality": 14900,
+    "base_progress": 310,
+    "base_quality": 324,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": false
+   },
+   "expect": {
+    "capped_quality": 14900,
+    "steps": 21,
+    "duration": 53,
+    "overflow_quality": 439
+   }
+  },
+  {
+   "name": "hardened_survey_plank_5558_5216_heart_and_soul_quick_innovation",
+   "settings": {
+    "max_cp": 500,
+    "max_durability": 20,
+    "max_progress": 4700,
+    "max_quality": 14900,
+    "base_progress": 310,
+    "base_quality": 324,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": [
+     "TrainedEye"
+    ],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 11427,
+    "steps": 25,
+    "duration": 68,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "ceviche_4900_4800_no_quality",
+   "settings": {
+    "max_cp": 620,
+    "max_durability": 70,
+    "max_progress": 8050,
+    "max_quality": 0,
+    "base_progress": 261,
+    "base_quality": 266,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 0,
+    "steps": 8,
+    "duration": 22,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "ce_high_progress_zero_achieved_quality",
+   "settings": {
+    "max_cp": 720,
+    "max_durability": 25,
+    "max_progress": 19800,
+    "max_quality": 1100,
+    "base_progress": 286,
+    "base_quality": 293,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 0,
+    "steps": 30,
+    "duration": 80,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "ce_stellar_steady_hand",
+   "settings": {
+    "max_cp": 450,
+    "max_durability": 80,
+    "max_progress": 6600,
+    "max_quality": 12000,
+    "base_progress": 261,
+    "base_quality": 266,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 1,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [
+     "Manipulation"
+    ],
+    "allow_non_max": false
+   },
+   "expect": {
+    "capped_quality": 12000,
+    "steps": 22,
+    "duration": 60,
+    "overflow_quality": 21
+   }
+  },
+  {
+   "name": "ce_stellar_steady_hand_2",
+   "settings": {
+    "max_cp": 450,
+    "max_durability": 80,
+    "max_progress": 6600,
+    "max_quality": 12000,
+    "base_progress": 261,
+    "base_quality": 266,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 2,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [
+     "Manipulation"
+    ],
+    "allow_non_max": false
+   },
+   "expect": {
+    "capped_quality": 12000,
+    "steps": 20,
+    "duration": 53,
+    "overflow_quality": 327
+   }
+  },
+  {
+   "name": "unsolvable",
+   "settings": {
+    "max_cp": 100,
+    "max_durability": 60,
+    "max_progress": 4000,
+    "max_quality": 1000,
+    "base_progress": 100,
+    "base_quality": 100,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "error": "NoSolution"
+   }
+  },
+  {
+   "name": "zero_quality",
+   "settings": {
+    "max_cp": 80,
+    "max_durability": 60,
+    "max_progress": 1920,
+    "max_quality": 1000,
+    "base_progress": 100,
+    "base_quality": 100,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 0,
+    "steps": 5,
+    "duration": 14,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "max_quality",
+   "settings": {
+    "max_cp": 400,
+    "max_durability": 60,
+    "max_progress": 2000,
+    "max_quality": 1000,
+    "base_progress": 100,
+    "base_quality": 100,
+    "job_level": 90,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 1000,
+    "steps": 11,
+    "duration": 28,
+    "overflow_quality": 100
+   }
+  },
+  {
+   "name": "large_progress_quality_increase",
+   "settings": {
+    "max_cp": 300,
+    "max_durability": 40,
+    "base_progress": 10000,
+    "base_quality": 10000,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": true,
+    "backload_progress": false,
+    "mask_base": "all",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 65535,
+    "steps": 4,
+    "duration": 11,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "backload_progress_single_delicate_synthesis",
+   "settings": {
+    "max_cp": 100,
+    "max_durability": 20,
+    "max_progress": 100,
+    "max_quality": 100,
+    "base_progress": 100,
+    "base_quality": 100,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": true,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 100,
+    "steps": 1,
+    "duration": 3,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "issue_216_steplbsolver_crash",
+   "settings": {
+    "max_cp": 649,
+    "max_durability": 40,
+    "max_progress": 2125,
+    "max_quality": 8600,
+    "base_progress": 400,
+    "base_quality": 468,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 8600,
+    "steps": 10,
+    "duration": 25,
+    "overflow_quality": 596
+   }
+  },
+  {
+   "name": "issue_312_quick_innovation_reflect",
+   "settings": {
+    "max_cp": 18,
+    "max_durability": 55,
+    "max_progress": 550,
+    "max_quality": 1399,
+    "base_progress": 306,
+    "base_quality": 311,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [
+     "QuickInnovation"
+    ],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 1399,
+    "steps": 3,
+    "duration": 9,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "daring_touch_interrupted_combo",
+   "settings": {
+    "max_cp": 0,
+    "max_durability": 30,
+    "max_progress": 500,
+    "max_quality": 347,
+    "base_progress": 100,
+    "base_quality": 100,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 1,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [
+     "QuickInnovation"
+    ],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 347,
+    "steps": 5,
+    "duration": 14,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "low_level_steplbsolver_crash",
+   "settings": {
+    "max_cp": 10,
+    "max_durability": 60,
+    "max_progress": 45,
+    "max_quality": 250,
+    "base_progress": 22,
+    "base_quality": 68,
+    "job_level": 6,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": true
+   },
+   "expect": {
+    "capped_quality": 0,
+    "steps": 3,
+    "duration": 9,
+    "overflow_quality": 0
+   }
+  },
+  {
+   "name": "solution_must_reach_target_quality",
+   "settings": {
+    "max_cp": 710,
+    "max_durability": 35,
+    "max_progress": 5622,
+    "max_quality": 14204,
+    "base_progress": 300,
+    "base_quality": 280,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 0,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": false
+   },
+   "expect": {
+    "error": "NoSolution"
+   }
+  },
+  {
+   "name": "high_max_stellar_steady_hand_charges",
+   "settings": {
+    "max_cp": 776,
+    "max_durability": 45,
+    "max_progress": 6900,
+    "max_quality": 22100,
+    "base_progress": 311,
+    "base_quality": 297,
+    "job_level": 100,
+    "stellar_steady_hand_charges": 4,
+    "adversarial": false,
+    "backload_progress": false,
+    "mask_base": "regular",
+    "mask_add": [],
+    "mask_remove": [],
+    "allow_non_max": false
+   },
+   "expect": {
+    "capped_quality": 22100,
+    "steps": 34,
+    "duration": 85,
+    "overflow_quality": 186
+   }
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+import { useEffect, useMemo, useState } from 'react';
+import { data, findConsumable, loadSettings, saveSettings, type AppSettings } from './app/model';
+import { clearSavedResults } from './app/solveStore';
+import { MacroSettings } from './components/MacroSettings';
+import { PlanetView } from './components/PlanetView';
+import { StatsPanel } from './components/StatsPanel';
+import { effectiveStats, type Buffs } from './sim/settings';
+
+export default function App() {
+  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const [showAbout, setShowAbout] = useState(false);
+
+  useEffect(() => saveSettings(settings), [settings]);
+
+  const update = (patch: Partial<AppSettings>) => setSettings((s) => ({ ...s, ...patch }));
+
+  const macro = settings.macro;
+  const buffs: Buffs = useMemo(
+    () => ({ meal: findConsumable(settings.meal), potion: findConsumable(settings.potion) }),
+    [settings.meal, settings.potion],
+  );
+  const effective = useMemo(() => effectiveStats(settings.stats, buffs), [settings.stats, buffs]);
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo" aria-hidden>
+            ✦
+          </span>
+          <div>
+            <h1>宇宙探索 生產巨集產生器</h1>
+            <p className="subtitle">輸入素質，一鍵算出整顆星球所有配方的巨集</p>
+          </div>
+        </div>
+        <div className="topbar-actions">
+          <button className="ghost" onClick={() => setShowAbout((v) => !v)}>
+            {showAbout ? '關閉說明' : '使用說明'}
+          </button>
+        </div>
+      </header>
+
+      {showAbout && <About />}
+
+      <main className="layout">
+        <aside className="sidebar">
+          <StatsPanel settings={settings} update={update} effective={effective} />
+          <MacroSettings settings={settings} update={update} />
+        </aside>
+        <section className="main">
+          <PlanetView settings={settings} update={update} buffs={buffs} macro={macro} effective={effective} />
+        </section>
+      </main>
+
+      <footer className="footer">
+        <span>遊戲資料：繁中服 {data.meta.sources.tc?.message ?? ''}</span>
+        <span>
+          製作模擬器改寫自{' '}
+          <a href="https://github.com/KonaeAkira/raphael-rs" target="_blank" rel="noreferrer">
+            Raphael
+          </a>
+          （
+          <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noreferrer">
+            Apache-2.0
+          </a>
+          ）。本站為非官方玩家工具。
+        </span>
+        <span>FINAL FANTASY XIV © 2010 - {new Date().getFullYear()} SQUARE ENIX CO., LTD. All Rights Reserved.</span>
+        <span>
+          <button className="link" onClick={() => confirm('清除瀏覽器中保存的所有計算結果？') && clearSavedResults()}>
+            清除已保存的計算結果
+          </button>
+        </span>
+      </footer>
+    </div>
+  );
+}
+
+function About() {
+  return (
+    <div className="about card">
+      <h2>使用說明</h2>
+      <ol>
+        <li>左側填入製作素質（所有職業共用）。專家之證、食物與藥水的素質加成會自動套用。</li>
+        <li>選擇星球，按「一鍵計算整顆星球」。各職業的任務不同，但同級別的配方要求相同，所以依配方數值分組，每組算一次即可套用到 8 個職業。</li>
+        <li>可展開每組查看適用的任務；也可用搜尋找到自己正在做的任務。</li>
+        <li>「匯出巨集文字檔」會把整顆星球的結果存成一份文字檔，方便分享。</li>
+      </ol>
+      <h3>注意事項</h3>
+      <ul>
+        <li>只收錄繁中服已開放的星球與任務，巨集使用繁中服的技能名稱。</li>
+        <li>巨集以「通常」製作狀態計算。高難度配方在遊戲中會出現隨機狀態，結果可能比預估好或差。</li>
+        <li>「奇蹟之材」的效果是隨機狀態，無法寫進固定巨集，因此不列入計算；「宇宙穩手」會在可用的任務中自動使用。</li>
+        <li>半成品若為 HQ，成品會有初期品質；預設假設同任務做出的半成品皆為 HQ，可在該組調整數量。</li>
+        <li>等級 65 起會使用「掌握」。專家之證只提供素質加成。</li>
+        <li>求解器會搜尋到證明最佳或確認無解為止。同品質時選擇行數最少的巨集，再比較等待時間。搜尋中可手動停止。</li>
+        <li>計算結果會保存在瀏覽器中，下次開啟時不必重算。</li>
+      </ul>
+    </div>
+  );
+}

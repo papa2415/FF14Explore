@@ -1,0 +1,41 @@
+FF14 宇宙探索 生產巨集產生器（FF14Explore）
+Copyright 2026 papa2415
+
+本專案以 Apache License 2.0 授權釋出，授權全文見 LICENSE。
+
+------------------------------------------------------------------------
+第三方程式碼
+------------------------------------------------------------------------
+
+Raphael
+https://github.com/KonaeAkira/raphael-rs
+作者：KonaeAkira 與 Raphael 的貢獻者
+授權：Apache License, Version 2.0
+
+以下檔案改寫自 Raphael，已由 Rust 轉為 TypeScript 並經過修改：
+
+- src/sim/actions.ts、src/sim/sim.ts：製作技能定義與模擬規則
+- src/sim/settings.ts：由配方與素質建立模擬設定（對照 get_game_settings）
+- src/solver/moves.ts：以固定連擊為單位的搜尋招式
+- tests/raphael.test.ts、tests/fixtures/raphael-cases.json：由 Raphael 的測試案例轉換
+
+求解器的其餘部分為本專案自行實作，整體架構（品質上界、步數下界、
+進展可行性檢查）參考了 Raphael 的設計。
+
+------------------------------------------------------------------------
+其他來源
+------------------------------------------------------------------------
+
+- 任務評分資料參考 Console Games Wiki：
+  https://ffxiv.consolegameswiki.com/wiki/Stellar_Missions
+- src/data/gamedata.json 只收錄繁中服已開放的任務與繁中名稱，由下列資料庫的
+  遊戲資料表轉換（國際服資料只用來對照資料表結構）：
+  https://github.com/thewakingsands/ffxiv-datamining-tc
+  https://github.com/xivapi/ffxiv-datamining
+
+------------------------------------------------------------------------
+
+FINAL FANTASY XIV © 2010 - 2026 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+本專案為非官方玩家工具，與 SQUARE ENIX 無關。遊戲資料、名稱與相關內容的
+著作權屬於 SQUARE ENIX，不在本專案的 Apache-2.0 授權範圍內。
