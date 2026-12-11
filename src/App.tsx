@@ -59,9 +59,13 @@ export default function App() {
           <a href="https://github.com/KonaeAkira/raphael-rs" target="_blank" rel="noreferrer">
             Raphael
           </a>
-          （
-          <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noreferrer">
+          ，本站以{' '}
+          <a href="./LICENSE.txt" target="_blank" rel="noreferrer">
             Apache-2.0
+          </a>{' '}
+          授權釋出（
+          <a href="./NOTICE.txt" target="_blank" rel="noreferrer">
+            來源與著作權說明
           </a>
           ）。本站為非官方玩家工具。
         </span>

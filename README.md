@@ -28,6 +28,8 @@ npm run dev
 npm run build
 ```
 
+建置時會把 `LICENSE` 與 `NOTICE` 以 `LICENSE.txt`、`NOTICE.txt` 一併放進 `dist/`，網站頁尾有連結。
+
 ## 求解器
 
 求解器以**完成進展並取得最高可達品質**為目標。同品質時，優先選擇巨集行數最少、等待時間最短的解。
