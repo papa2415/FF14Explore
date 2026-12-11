@@ -30,6 +30,12 @@ npm run build
 
 建置時會把 `LICENSE` 與 `NOTICE` 以 `LICENSE.txt`、`NOTICE.txt` 一併放進 `dist/`，網站頁尾有連結。
 
+### 部署到 GitHub Pages
+
+`.github/workflows/deploy-pages.yml` 會在推送到 `main` 時自動測試、建置，並把 `dist/` 部署到 GitHub Pages。
+
+第一次使用前，到 GitHub 儲存庫的 **Settings → Pages**，把 **Build and deployment** 的 **Source** 改成「**GitHub Actions**」（不要用「Deploy from a branch」，那樣會直接發布未建置的原始碼）。之後每次推送都會自動更新網站，也可以在 **Actions** 頁面手動執行「部署到 GitHub Pages」（請選 `main`；選其他分支只會建置測試，不會部署）。
+
 ## 求解器
 
 求解器以**完成進展並取得最高可達品質**為目標。同品質時，優先選擇巨集行數最少、等待時間最短的解。
