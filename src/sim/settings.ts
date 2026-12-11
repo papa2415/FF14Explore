@@ -13,6 +13,8 @@ export interface CrafterStats {
   cp: number;
   /** 是否套用專家之證的素質加成 */
   specialist: boolean;
+  /** 是否已學會「掌握」（65 級職業任務）；false 時求解不使用掌握 */
+  manipulation: boolean;
 }
 
 export interface Buffs {
@@ -90,6 +92,7 @@ export function buildSettings(
   const allowed: boolean[] = [];
   for (let a = 0; a < ACTION_COUNT; a++) allowed[a] = stats.level >= LEVEL[a];
   if (recipe.expert || stats.level < record.jobLevel + 10) allowed[A.TrainedEye] = false;
+  if (stats.manipulation === false) allowed[A.Manipulation] = false;
   allowed[A.HeartAndSoul] = false;
   allowed[A.QuickInnovation] = false;
   allowed[A.TricksOfTheTrade] = false;

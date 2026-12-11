@@ -1,6 +1,11 @@
 import { useMemo } from 'react';
 import { consumableLabel, data, type AppSettings } from '../app/model';
+import { actionName } from '../macro/format';
+import { A, LEVEL } from '../sim/actions';
 import type { CrafterStats } from '../sim/settings';
+
+const MANIPULATION = actionName(data, A.Manipulation);
+const MANIPULATION_LEVEL = LEVEL[A.Manipulation];
 
 interface Props {
   settings: AppSettings;
@@ -46,6 +51,19 @@ export function StatsPanel({ settings, update, effective }: Props) {
         <label>
           <input type="checkbox" checked={stats.specialist} onChange={(e) => setStats({ specialist: e.target.checked })} />
           專家（作業 +20、加工 +20、CP +15）
+        </label>
+        {/* 低於 65 級本來就不能用：停用勾選框，但保留原本的選擇 */}
+        <label
+          className={stats.level < MANIPULATION_LEVEL ? 'disabled' : undefined}
+          title={stats.level < MANIPULATION_LEVEL ? `${MANIPULATION_LEVEL} 級起才能使用` : undefined}
+        >
+          <input
+            type="checkbox"
+            checked={stats.manipulation}
+            disabled={stats.level < MANIPULATION_LEVEL}
+            onChange={(e) => setStats({ manipulation: e.target.checked })}
+          />
+          使用「{MANIPULATION}」（需完成 {MANIPULATION_LEVEL} 級職業任務學會）
         </label>
       </div>
 

@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { exportPlanetText, downloadText } from '../app/exportText';
-import { buildGroups, groupSetup, PLANET_IDS, planetName, RANKS, rankLabel, type AppSettings, type RankId } from '../app/model';
-import { cancelAllSolves, getStatus, requestSolve, solveKey, useStoreVersion } from '../app/solveStore';
+import {
+  buildGroups,
+  groupSetup,
+  loadHqCounts,
+  PLANET_IDS,
+  planetName,
+  RANKS,
+  rankLabel,
+  saveHqCounts,
+  type AppSettings,
+  type RankId,
+} from '../app/model';
+import { cancelAllSolves, getStatus, requestSolve, solveKey, usableResult, useStoreVersion } from '../app/solveStore';
 import type { MacroOptions } from '../macro/format';
 import type { Buffs } from '../sim/settings';
 import { GroupCard } from './GroupCard';
@@ -19,8 +30,9 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
   const planet = planets.includes(settings.planet) ? settings.planet : planets[0];
   const [rank, setRank] = useState<RankId | 'all'>('all');
   const [query, setQuery] = useState('');
-  const [hqCounts, setHqCountsState] = useState<Record<string, number[]>>({});
+  const [hqCounts, setHqCountsState] = useState<Record<string, number[]>>(loadHqCounts);
   const setHqCounts = useCallback((key: string, counts: number[]) => setHqCountsState((s) => ({ ...s, [key]: counts })), []);
+  useEffect(() => saveHqCounts(hqCounts), [hqCounts]);
   const batch = useRef<{ ctrl: AbortController; startedAt: number } | null>(null);
   const [batchRunning, setBatchRunning] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -39,13 +51,17 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
   }, [groups, rank, query]);
 
   const jobs = visible.map((g) => {
-    const { settings } = groupSetup(g, hqCounts[g.key], stats, buffs);
+    const { settings } = groupSetup(g, hqCounts[g.hqKey], stats, buffs);
     return { key: solveKey(settings), settings };
   });
-  const counts = { done: 0, running: 0, queued: 0, error: 0 };
+  const counts = { done: 0, running: 0, queued: 0, error: 0, unproven: 0, usable: 0 };
   for (const j of jobs) {
     const st = getStatus(j.key);
-    if (st.kind === 'done') counts.done++;
+    if (usableResult(st)) counts.usable++;
+    if (st.kind === 'done') {
+      counts.done++;
+      if (!st.result.optimal) counts.unproven++;
+    }
     else if (st.kind === 'running') counts.running++;
     else if (st.kind === 'queued') counts.queued++;
     else if (st.kind === 'error') counts.error++;
@@ -128,7 +144,7 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
                 ▶ 一鍵計算{rank === 'all' && !query ? '整顆星球' : '顯示中的配方'}（{remaining > 0 ? `${remaining} 組未算` : '已全部完成'}）
               </button>
             )}
-            <button onClick={exportAll} disabled={counts.done === 0}>
+            <button onClick={exportAll} disabled={counts.usable === 0}>
               ⇩ 匯出巨集文字檔
             </button>
           </div>
@@ -138,6 +154,7 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
             </div>
             <span className="muted">
               已完成 {counts.done} / {total} 組
+              {counts.unproven > 0 && `（${counts.unproven} 組未證明最佳）`}
               {counts.running > 0 && ` · 計算中 ${counts.running}`}
               {counts.queued > 0 && ` · 排隊 ${counts.queued}`}
               {counts.error > 0 && ` · 計算失敗 ${counts.error}`}
@@ -174,7 +191,7 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
                 key={g.key}
                 highlight={query.trim().toLowerCase() || undefined}
                 group={g}
-                hqCounts={hqCounts[g.key]}
+                hqCounts={hqCounts[g.hqKey]}
                 setHqCounts={setHqCounts}
                 stats={stats}
                 buffs={buffs}

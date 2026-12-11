@@ -66,6 +66,8 @@ export interface GroupMember {
 export interface RecipeGroup {
   /** 分組鍵（級別 + 數值） */
   key: string;
+  /** 記錄 HQ 材料數量用的鍵（代表任務與配方，不隨素質或技能設定改變） */
+  hqKey: string;
   rank: RankId;
   /** 例如 D-1、EX+-3 */
   label: string;
@@ -99,6 +101,7 @@ export function buildGroups(planet: number, stats: CrafterStats, buffs: Buffs): 
       if (!g) {
         g = {
           key,
+          hqKey: `${m.id}:${r.id}`,
           rank,
           label: '',
           recipe: r,
@@ -149,6 +152,7 @@ export const DEFAULT_STATS: CrafterStats = {
   control: 5246,
   cp: 628,
   specialist: false,
+  manipulation: true,
 };
 
 export function defaultSettings(): AppSettings {
@@ -171,6 +175,8 @@ function loadStats(saved?: Partial<CrafterStats>): CrafterStats {
     control: saved?.control ?? DEFAULT_STATS.control,
     cp: saved?.cp ?? DEFAULT_STATS.cp,
     specialist: saved?.specialist ?? DEFAULT_STATS.specialist,
+    // 舊版存檔沒有這個欄位：視為已學會
+    manipulation: typeof saved?.manipulation === 'boolean' ? saved.manipulation : DEFAULT_STATS.manipulation,
   };
 }
 
@@ -211,6 +217,32 @@ export function saveSettings(s: AppSettings) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
   } catch {
     /* 無法儲存（隱私模式等）時忽略 */
+  }
+}
+
+// 各組手動調整的 HQ 材料數量（鍵為 RecipeGroup.hqKey），重新整理後才找得到用它算出的結果
+const HQ_STORAGE_KEY = 'ff14-cosmic-macro:hq:v1';
+
+export function loadHqCounts(): Record<string, number[]> {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(HQ_STORAGE_KEY) : null;
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: Record<string, number[]> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (Array.isArray(v) && v.every((n) => Number.isInteger(n) && n >= 0)) out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function saveHqCounts(counts: Record<string, number[]>) {
+  try {
+    localStorage.setItem(HQ_STORAGE_KEY, JSON.stringify(counts));
+  } catch {
+    /* 無法儲存時忽略 */
   }
 }
 

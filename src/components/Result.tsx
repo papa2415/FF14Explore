@@ -1,37 +1,61 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { data } from '../app/model';
-import type { SolveStatus } from '../app/solveStore';
+import { EXTENDED_TIME_LIMIT_MS, type SolveStatus } from '../app/solveStore';
 import type { MissionRecipe } from '../data/types';
 import { actionName, buildMacros, macroSeconds, type MacroOptions } from '../macro/format';
 import type { ActionId } from '../sim/actions';
 import { collectableScore, hqPercent, type RecipeSetup } from '../sim/settings';
 import { gsOf, innOf, iqOf, manipOf, mmOf, simulate, venOf, wnOf } from '../sim/sim';
+import type { SolveResult } from '../solver/solver';
 import { MacroBox } from './MacroBox';
+
+function durationText(ms: number): string {
+  return ms >= 60_000 && ms % 60_000 === 0 ? `${ms / 60_000} 分鐘` : `${Math.round(ms / 1000)} 秒`;
+}
+
+const EXTEND_LABEL = `延長計算（上限 ${durationText(EXTENDED_TIME_LIMIT_MS)}）`;
+const UNPROVEN_HINT = '計算時限內無法證明沒有更好的巨集，可能還有品質更高或行數更少的做法。';
+
+/** 計算中每 0.5 秒更新一次經過時間（光束搜尋期間可能好幾秒沒有進度訊息） */
+function useNow(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [active]);
+  return now;
+}
 
 /** 計算中的簡短狀態列 */
 export function StatusLine({ status, onSolve, onCancel }: { status: SolveStatus; onSolve: () => void; onCancel: () => void }) {
+  const now = useNow(status.kind === 'running');
   if (status.kind === 'queued') {
     return (
       <div className="solving muted">
-        排隊中…
+        {status.previous ? '延長計算排隊中…' : '排隊中…'}
         <button className="small" onClick={onCancel}>取消這組</button>
       </div>
     );
   }
   if (status.kind === 'running') {
     const p = status.progress;
+    const elapsed = Math.max(0, now - status.startedAt);
+    // 搜尋到時限後還要一兩秒整理結果，不讓秒數看起來超過上限
+    const wrapping = elapsed >= status.timeLimitMs;
     return (
       <div className="solving">
         <span className="spinner" aria-hidden />
-        計算中…
-        {p && (
-          <span className="muted">
-            {' '}
-            {(p.elapsedMs / 1000).toFixed(1)} 秒
-            {` · 已檢查 ${p.nodes.toLocaleString()} 個狀態`}
-            {p.bestSteps > 0 && ` · 目前最佳：品質 ${p.bestQuality}、${p.bestSteps} 行`}
-          </span>
-        )}
+        {status.previous ? '延長計算中…' : '計算中…'}
+        <span className="muted">
+          {' '}
+          {wrapping
+            ? `已達搜尋上限 ${durationText(status.timeLimitMs)}，整理結果中`
+            : `${Math.floor(elapsed / 1000)} 秒 / 搜尋上限 ${durationText(status.timeLimitMs)}`}
+          {p && ` · 已檢查 ${p.nodes.toLocaleString()} 個狀態`}
+          {p && p.bestSteps > 0 && ` · 目前最佳：品質 ${p.bestQuality}、${p.bestSteps} 行`}
+        </span>
         <button className="small" onClick={onCancel}>停止這組</button>
       </div>
     );
@@ -54,23 +78,34 @@ export function StatusLine({ status, onSolve, onCancel }: { status: SolveStatus;
   );
 }
 
-/** 結果摘要 + 巨集 + 逐步模擬 */
+/** 結果摘要 + 巨集 + 逐步模擬。onExtend：未證明最佳時可延長計算（延長中不顯示按鈕） */
 export function ResultView({
-  status,
+  result: r,
   setup,
   recipe,
   macro,
+  onExtend,
 }: {
-  status: Extract<SolveStatus, { kind: 'done' }>;
+  result: SolveResult;
   setup: RecipeSetup;
   recipe: MissionRecipe;
   macro: MacroOptions;
+  onExtend?: () => void;
 }) {
   const [showSteps, setShowSteps] = useState(false);
   const s = setup.settings;
-  const r = status.result;
   if (!r.actions.length) {
-    return <div className="error">以目前素質無法完成這個配方。</div>;
+    if (r.optimal) return <div className="error">以目前素質無法完成這個配方。</div>;
+    return (
+      <div className="solving warn-text">
+        計算時限內找不到能完成的巨集（不代表無法完成）。
+        {onExtend && (
+          <button className="small" onClick={onExtend}>
+            {EXTEND_LABEL}
+          </button>
+        )}
+      </div>
+    );
   }
   // 遊戲中品質不會超過上限
   const q = Math.min(r.final.qual, s.maxQuality);
@@ -102,9 +137,20 @@ export function ResultView({
         <div>
           <b>{r.steps}</b> 行 · 約 <b>{secs}</b> 秒
         </div>
-        <div className="muted" title={`耗時 ${(r.elapsedMs / 1000).toFixed(1)} 秒`}>
-          ✓ 已證明最佳
-        </div>
+        {r.optimal ? (
+          <div className="muted" title={`耗時 ${(r.elapsedMs / 1000).toFixed(1)} 秒`}>
+            ✓ 已證明最佳
+          </div>
+        ) : (
+          <div className="warn-text" title={UNPROVEN_HINT}>
+            ⚠ 未證明最佳
+          </div>
+        )}
+        {!r.optimal && onExtend && (
+          <button className="small" onClick={onExtend} title={UNPROVEN_HINT}>
+            {EXTEND_LABEL}
+          </button>
+        )}
       </div>
       <div className="macros">
         {macros.map((m, i) => (

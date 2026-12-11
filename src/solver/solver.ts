@@ -40,8 +40,13 @@ const DEPTH_CACHE_LIMIT = 131_072;
 type BeamProfile = 'quality' | 'durability' | 'diverse' | 'combos';
 
 export interface SolveOptions {
-  /** 開發測速用。省略時持續搜尋，直到證明最佳或無解。 */
+  /**
+   * 總計算時間上限。省略時持續搜尋，直到證明最佳或無解。
+   * 時間內無法證明時，回傳目前找到最好的巨集（optimal = false）。
+   */
   timeLimitMs?: number;
+  /** 額外的起始巨集（例如上次未證明最佳的結果），驗證可完成後當作初始解 */
+  seeds?: readonly ActionId[][];
   /** 最佳優先搜尋可儲存的節點數，使用完後以深度優先繼續。 */
   frontierLimit?: number;
   /** 進度回報（大約每 100ms 一次） */
@@ -259,7 +264,7 @@ export function solve(settings: Settings, opts: SolveOptions = {}): SolveResult 
   const deadline = t0 + timeLimit;
   const seedDeadline = Math.min(deadline, Date.now() + Math.min(1500, timeLimit * 0.15));
   let best: Incumbent | null = null;
-  for (const rotation of seedRotations) {
+  for (const rotation of [...seedRotations, ...(opts.seeds ?? [])]) {
     const { steps } = simulate(rotation, settings);
     const end = steps.findIndex(({ error, state }) => error !== 0 || state.prog >= maxProg);
     if (end < 0 || steps[end].error) continue;

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { data, defaultHqCounts, groupSetup, type RecipeGroup } from '../app/model';
-import { cancelSolve, requestSolve, solveKey, useSolveStatus } from '../app/solveStore';
+import { cancelSolve, requestSolve, solveKey, usableResult, useSolveStatus } from '../app/solveStore';
 import type { MacroOptions } from '../macro/format';
 import type { Buffs, CrafterStats } from '../sim/settings';
 import { ResultView, StatusLine } from './Result';
@@ -21,15 +21,19 @@ export const GroupCard = memo(function GroupCard({ highlight, group, hqCounts, s
   const s = setup.settings;
   const key = solveKey(s);
   const status = useSolveStatus(key);
+  // 延長計算期間繼續顯示上一份結果
+  const result = usableResult(status);
+  const busy = status.kind === 'queued' || status.kind === 'running';
 
   const solveWithHq = (counts: number[]) => {
-    setHqCounts(group.key, counts);
+    setHqCounts(group.hqKey, counts);
     const { settings } = groupSetup(group, counts, stats, buffs);
     const newKey = solveKey(settings);
     if (newKey !== key) cancelSolve(key);
     void requestSolve(newKey, settings);
   };
   const solveNow = () => void requestSolve(key, s);
+  const extend = () => void requestSolve(key, s, undefined, { extend: true });
 
   const hq = hqCounts ?? defaultHqCounts(group.mission, group.recipe);
   const jobsCount = new Set(group.members.map((m) => m.mission.job)).size;
@@ -96,10 +100,10 @@ export const GroupCard = memo(function GroupCard({ highlight, group, hqCounts, s
         </div>
       )}
 
-      {status.kind === 'done' ? (
-        <ResultView status={status} setup={setup} recipe={group.recipe} macro={macro} />
-      ) : (
-        <StatusLine status={status} onSolve={solveNow} onCancel={() => cancelSolve(key)} />
+      {(!result || busy) && <StatusLine status={status} onSolve={solveNow} onCancel={() => cancelSolve(key)} />}
+      {status.kind === 'done' && status.note && <div className="solving warn-text">{status.note}</div>}
+      {result && (
+        <ResultView result={result} setup={setup} recipe={group.recipe} macro={macro} onExtend={busy ? undefined : extend} />
       )}
     </article>
   );

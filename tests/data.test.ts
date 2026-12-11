@@ -1,11 +1,11 @@
 /**
  * 遊戲資料與設定計算的正確性（數值對照 consolegameswiki）。
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import rawData from '../src/data/gamedata.json';
 import type { GameData } from '../src/data/types';
 import { buildSettings, collectableScore, CrafterStats, hqPercent } from '../src/sim/settings';
-import { buildGroups, DEFAULT_STATS, PLANET_IDS } from '../src/app/model';
+import { buildGroups, DEFAULT_STATS, loadHqCounts, loadSettings, PLANET_IDS, saveHqCounts } from '../src/app/model';
 import { A, ACTION_KEYS } from '../src/sim/actions';
 import { simulate } from '../src/sim/sim';
 import { solve } from '../src/solver/solver';
@@ -107,6 +107,8 @@ describe('配方設定', () => {
     const recipe = mission(1).recipes[0];
     expect(buildSettings(data, recipe, { ...lv100, level: 64 }).settings.allowed[A.Manipulation]).toBe(false);
     expect(buildSettings(data, recipe, { ...lv100, level: 65 }).settings.allowed[A.Manipulation]).toBe(true);
+    expect(buildSettings(data, recipe, { ...lv100, manipulation: false }).settings.allowed[A.Manipulation]).toBe(false);
+    expect(lv100.manipulation).toBe(true);
 
     const { settings, effective } = buildSettings(data, recipe, { ...lv100, specialist: true });
     expect(effective).toEqual({ craftsmanship: 5406, control: 5266, cp: 643 });
@@ -129,6 +131,71 @@ it('渴望灣 B 級 9504 / 1200 / 25 在預設素質下能用 13 步做滿', () 
   expect(result.steps).toBeLessThanOrEqual(13);
   expect(result.optimal).toBe(true);
 }, 60000);
+
+it('舊版存檔沒有掌握設定時預設開啟，已保存的關閉值會保留', () => {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => store.set(k, v),
+    removeItem: (k: string) => store.delete(k),
+  });
+  try {
+    store.set('ff14-cosmic-macro:v2', JSON.stringify({ stats: { level: 90, craftsmanship: 4000, control: 4100, cp: 600, specialist: true } }));
+    expect(loadSettings().stats).toEqual({ level: 90, craftsmanship: 4000, control: 4100, cp: 600, specialist: true, manipulation: true });
+    store.set('ff14-cosmic-macro:v2', JSON.stringify({ stats: { ...DEFAULT_STATS, manipulation: false } }));
+    expect(loadSettings().stats.manipulation).toBe(false);
+
+    // 手動調整的 HQ 數量：只保留格式正確的項目
+    saveHqCounts({ '1:2': [0, 3] });
+    store.set('ff14-cosmic-macro:hq:v1', JSON.stringify({ ...JSON.parse(store.get('ff14-cosmic-macro:hq:v1')!), bad: [-1], worse: 'x' }));
+    expect(loadHqCounts()).toEqual({ '1:2': [0, 3] });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('關閉掌握時求解不使用掌握，仍能做滿', () => {
+  const group = buildGroups(0, { ...lv100, manipulation: false }, {}).find(({ setup: { settings } }) =>
+    settings.maxProgress === 4026 && settings.maxQuality === 5760 && settings.maxDurability === 40,
+  )!;
+  const s = group.setup.settings;
+  expect(s.allowed[A.Manipulation]).toBe(false);
+  const result = solve(s);
+  const { final, steps } = simulate(result.actions, s);
+  expect(steps.every((step) => step.error === 0)).toBe(true);
+  expect(result.actions).not.toContain(A.Manipulation);
+  expect(final.prog).toBeGreaterThanOrEqual(s.maxProgress);
+  expect(final.qual).toBeGreaterThanOrEqual(s.maxQuality);
+  expect(result.optimal).toBe(true);
+}, 60000);
+
+describe('計算時限', () => {
+  // 渴望灣 EX+ 11400 / 29800 / 70：預設素質下品質上界遠高於可達，無法在合理時間內證明最佳
+  const hard = () =>
+    buildGroups(0, lv100, {}).find(({ setup: { settings } }) => settings.maxProgress === 11400 && settings.maxQuality === 29800)!.setup
+      .settings;
+
+  it('時限內回傳可完成但未證明最佳的巨集', () => {
+    const s = hard();
+    const t0 = Date.now();
+    const result = solve(s, { timeLimitMs: 3000 });
+    expect(Date.now() - t0).toBeLessThan(3000 + 2500);
+    expect(result.optimal).toBe(false);
+    const { final, steps } = simulate(result.actions, s);
+    expect(steps.every((step) => step.error === 0)).toBe(true);
+    expect(final.prog).toBeGreaterThanOrEqual(s.maxProgress);
+    expect(final.qual).toBeGreaterThan(0);
+  }, 30000);
+
+  it('延長計算以上次的巨集為起點，無法完成的起始巨集會被略過', () => {
+    const s = hard();
+    const first = solve(s, { timeLimitMs: 2000 });
+    // timeLimitMs 0：不搜尋，只驗證起始巨集
+    const again = solve(s, { timeLimitMs: 0, seeds: [[A.BasicSynthesis], first.actions] });
+    expect(again.actions).toEqual(first.actions);
+    expect(again.quality).toBe(first.quality);
+  }, 30000);
+});
 
 it('搜尋時間用盡時仍可使用通過模擬的起始巨集', () => {
   const group = buildGroups(0, lv100, { meal: { item: consumable('高山茶'), hq: false } }).find(({ setup }) =>
