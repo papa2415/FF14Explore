@@ -97,6 +97,8 @@ export interface GameData {
   params: Record<'craftsmanship' | 'control' | 'cp', string>;
   /** 技能 key → 繁中名稱（繁中服尚未推出的技能沒有名稱） */
   actions: Record<string, string>;
+  /** 技能 key → 所有職業共用的圖示編號 */
+  actionIcons: Record<string, number>;
   weathers: Record<string, string>;
   /** 報酬的繁中名稱：planet 以星球 ID、items 以道具 ID、research 以職業 ID 為鍵（research[職業][type - 1]） */
   rewardNames: {

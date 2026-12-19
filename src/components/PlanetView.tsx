@@ -34,6 +34,7 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
   const [category, setCategory] = useState<CategoryId | 'all'>('all');
   const [query, setQuery] = useState('');
   const [assistant, setAssistant] = useState<(GroupMember & { hq: number[] }) | null>(null);
+  const [miracleCharges, setMiracleCharges] = useState<Record<number, number>>({});
   const [hqCounts, setHqCountsState] = useState<Record<string, number[]>>(loadHqCounts);
   const setHqCounts = useCallback((key: string, counts: number[]) => setHqCountsState((s) => ({ ...s, [key]: counts })), []);
   useEffect(() => saveHqCounts(hqCounts), [hqCounts]);
@@ -218,7 +219,11 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
           buffs={buffs}
           cosmicTool={settings.cosmicTool}
           onToolChange={cosmicTool => update({ cosmicTool })}
-          onClose={() => setAssistant(null)}
+          initialCharges={miracleCharges[assistant.mission.id] ?? assistant.mission.miracle}
+          onClose={charges => {
+            setMiracleCharges(prev => ({ ...prev, [assistant.mission.id]: charges }));
+            setAssistant(null);
+          }}
         />
       )}
     </div>

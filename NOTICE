@@ -32,6 +32,8 @@ https://github.com/KonaeAkira/raphael-rs
   遊戲資料表轉換（國際服資料只用來對照資料表結構）：
   https://github.com/thewakingsands/ffxiv-datamining-tc
   https://github.com/xivapi/ffxiv-datamining
+- 高難製作助手透過 XIVAPI 載入遊戲技能圖示。
+  https://v2.xivapi.com/docs/guides/assets/
 
 ------------------------------------------------------------------------
 

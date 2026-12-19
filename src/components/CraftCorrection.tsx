@@ -8,7 +8,9 @@ interface Props {
   state: CraftState;
   settings: Settings;
   conditions: Condition[];
-  onSave: (next: CraftState) => void;
+  charges: number;
+  maxCharges: number;
+  onSave: (next: CraftState, charges: number) => void;
   onCancel: () => void;
 }
 
@@ -22,7 +24,7 @@ const effects = [
   ['mm', '堅信', 7],
 ] as const;
 
-export function CraftCorrection({ state, settings, conditions, onSave, onCancel }: Props) {
+export function CraftCorrection({ state, settings, conditions, charges, maxCharges, onSave, onCancel }: Props) {
   const values = [
     ['prog', '進展', settings.maxProgress],
     ['qual', '品質', settings.maxQuality],
@@ -59,7 +61,7 @@ export function CraftCorrection({ state, settings, conditions, onSave, onCancel 
         next.combo = form.get('combo') as CraftState['combo'];
         next.tp = perfection ? (form.get('tp') as CraftState['tp']) : 'used';
         next.expedience = form.has('expedience');
-        onSave(next);
+        onSave(next, Number(form.get('charges')));
       }}
     >
       <div className="correction-header">
@@ -75,7 +77,13 @@ export function CraftCorrection({ state, settings, conditions, onSave, onCancel 
           </select>
         </label>
       </div>
-      <div className="correction-fields">{values.map(numberField)}</div>
+      <div className="correction-fields">
+        {values.map(numberField)}
+        {maxCharges > 0 && <label className="field">
+          奇蹟之材剩餘次數
+          <input name="charges" type="number" min={0} max={maxCharges} required defaultValue={charges} />
+        </label>}
+      </div>
       <details>
         <summary>持續效果與連擊</summary>
         <p className="muted small-text">填入剩餘步數，沒有的效果填 0。長期儉約也填在「儉約」。</p>

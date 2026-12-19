@@ -7,7 +7,7 @@
  *   - 配方數值（Recipe / RecipeLevelTable / GathererCrafterLvAdjustTable），含最低品質要求
  *   - 收藏價值門檻（WKSMissionToDoEvalutionRefin）
  *   - 任務獎勵（WKSMissionReward）：宇宙信用點數、星球信用點數、宇宙研究資料、探索計畫票據
- *   - 繁中名稱（任務、道具、職業、星球、天氣、技能）
+ *   - 繁中名稱（任務、道具、職業、星球、天氣、技能）與技能圖示編號
  *
  * 資料來源：
  *   繁中服 tc  https://github.com/thewakingsands/ffxiv-datamining-tc（名稱、開放範圍、配方數值）
@@ -71,7 +71,7 @@ const TC_REWARD_COLS = [
   'ItemCount',
 ];
 
-// 巨集會用到的技能：key -> [sheet, rowId]（皆取刻木匠版本，所有職業名稱相同）
+// 巨集與助手的技能 key -> [sheet, rowId]，各職業共用木工師的名稱與圖示。
 const ACTION_IDS = {
   BasicSynthesis: ['CraftAction', 100001],
   BasicTouch: ['CraftAction', 100002],
@@ -617,13 +617,22 @@ async function main() {
   }
   console.log(`  配方數值與國際服不同、改用繁中服數值：${overridden} 筆`);
 
-  // --- 技能名稱 -----------------------------------------------------------
+  // --- 技能名稱與圖示 ----------------------------------------------------
   const actions = {};
+  const actionIcons = {};
   const used = { StellarSteadyHand: missions.some((m) => m.ssh > 0), MaterialMiracle: missions.some((m) => m.miracle > 0) };
   for (const [key, [sheet, id]] of Object.entries(ACTION_IDS)) {
-    const name = nameOf(sheet === 'CraftAction' ? 'craftAction' : 'action', id);
-    if (name) actions[key] = name;
-    else if (used[key] ?? true) warnings.push(`繁中服沒有技能名稱：${key}`);
+    const table = sheet === 'CraftAction' ? 'craftAction' : 'action';
+    const name = nameOf(table, id);
+    if (!name) {
+      if (used[key] ?? true) warnings.push(`繁中服沒有技能名稱：${key}`);
+      continue;
+    }
+    actions[key] = name;
+    const sh = tc[table];
+    const icon = int(sh.rows.get(String(id))[sh.col('Icon')]);
+    if (icon) actionIcons[key] = icon;
+    else warnings.push(`繁中服沒有技能圖示：${key}`);
   }
 
   // --- 屬性名稱（作業精度/加工精度/CP） ---------------------------------
@@ -724,7 +733,7 @@ async function main() {
     meta.sources[lang] = { repo: src.repo, ...(sourceInfo[lang] ?? {}) };
   }
 
-  const out = { meta, jobs, planets, params, actions, weathers, rewardNames, levelAdjust, rlvls, consumables, missions };
+  const out = { meta, jobs, planets, params, actions, actionIcons, weathers, rewardNames, levelAdjust, rlvls, consumables, missions };
   const outText = JSON.stringify(out);
   await fs.mkdir(path.dirname(OUT), { recursive: true });
   if (REFRESH) {
