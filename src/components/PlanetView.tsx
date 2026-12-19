@@ -2,15 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { exportPlanetText, downloadText } from '../app/exportText';
 import {
   buildGroups,
+  CATEGORIES,
   groupSetup,
   loadHqCounts,
+  memberMatches,
+  membersFor,
   PLANET_IDS,
   planetName,
-  RANKS,
-  rankLabel,
   saveHqCounts,
   type AppSettings,
-  type RankId,
+  type CategoryId,
 } from '../app/model';
 import { cancelAllSolves, getStatus, requestSolve, solveKey, usableResult, useStoreVersion } from '../app/solveStore';
 import type { MacroOptions } from '../macro/format';
@@ -28,7 +29,7 @@ interface Props {
 export function PlanetView({ settings, update, buffs, macro, effective }: Props) {
   const planets = PLANET_IDS;
   const planet = planets.includes(settings.planet) ? settings.planet : planets[0];
-  const [rank, setRank] = useState<RankId | 'all'>('all');
+  const [category, setCategory] = useState<CategoryId | 'all'>('all');
   const [query, setQuery] = useState('');
   const [hqCounts, setHqCountsState] = useState<Record<string, number[]>>(loadHqCounts);
   const setHqCounts = useCallback((key: string, counts: number[]) => setHqCountsState((s) => ({ ...s, [key]: counts })), []);
@@ -39,16 +40,18 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
   useStoreVersion();
 
   const stats = settings.stats;
+  const job = settings.job;
   const groups = useMemo(() => buildGroups(planet, stats, buffs), [planet, stats, buffs]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return groups.filter((g) => {
-      if (rank !== 'all' && g.rank !== rank) return false;
+      if (category !== 'all' && g.category !== category) return false;
       if (!q) return true;
-      return g.members.some((m) => `${m.mission.name} ${m.recipe.name}`.toLowerCase().includes(q));
+      // 選了職業時只比對該職業的任務
+      return membersFor(g, job).some((m) => memberMatches(m, q));
     });
-  }, [groups, rank, query]);
+  }, [groups, category, query, job]);
 
   const jobs = visible.map((g) => {
     const { settings } = groupSetup(g, hqCounts[g.hqKey], stats, buffs);
@@ -109,12 +112,13 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
       hqCounts,
       macro,
       effective,
+      job,
     });
     downloadText(`宇宙探索巨集_${planetName(planet)}_${effective.craftsmanship}-${effective.control}-${effective.cp}.txt`, text);
   };
 
   const elapsed = batch.current ? Math.floor((now - batch.current.startedAt) / 1000) : 0;
-  const ranksPresent = RANKS.filter((r) => groups.some((g) => g.rank === r.id));
+  const categoriesPresent = CATEGORIES.filter((c) => groups.some((g) => g.category === c.id));
 
   return (
     <div className="planet-view">
@@ -141,7 +145,7 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
               </button>
             ) : (
               <button className="primary" onClick={runAll} disabled={remaining === 0}>
-                ▶ 一鍵計算{rank === 'all' && !query ? '整顆星球' : '顯示中的配方'}（{remaining > 0 ? `${remaining} 組未算` : '已全部完成'}）
+                ▶ 一鍵計算{category === 'all' && !query ? '整顆星球' : '顯示中的配方'}（{remaining > 0 ? `${remaining} 組未算` : '已全部完成'}）
               </button>
             )}
             <button onClick={exportAll} disabled={counts.usable === 0}>
@@ -165,32 +169,33 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
 
         <div className="filters-row">
           <div className="chips">
-            <button className={rank === 'all' ? 'chip on' : 'chip'} onClick={() => setRank('all')}>
+            <button className={category === 'all' ? 'chip on' : 'chip'} onClick={() => setCategory('all')}>
               全部
             </button>
-            {ranksPresent.map((r) => (
-              <button key={r.id} className={rank === r.id ? 'chip on' : 'chip'} onClick={() => setRank(r.id)}>
-                {r.label}
+            {categoriesPresent.map((c) => (
+              <button key={c.id} className={category === c.id ? 'chip on' : 'chip'} onClick={() => setCategory(c.id)}>
+                {c.chip}
               </button>
             ))}
           </div>
-          <input type="search" placeholder="搜尋任務或道具名稱" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" placeholder="搜尋任務、道具名稱或天氣" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <p className="muted small-text">
-          同一級別的配方要求在 8 個職業間完全相同，因此依「進展 / 品質 / 耐久」等數值分組，每組只需一個巨集。共 {groups.length} 組。
+          各職業同分類、同難度任務的配方數值相同，因此依任務分類、難度與「進展 / 品質 / 耐久」等數值分組，每組只需一個巨集。共 {groups.length} 組。
         </p>
       </div>
 
-      {RANKS.filter((r) => visible.some((g) => g.rank === r.id)).map((r) => (
-        <section key={r.id} className="rank-section">
-          <h2 className="rank-title">{rankLabel(r.id)} 級{r.id === 'M' || r.id === 'R' ? '任務' : ''}</h2>
+      {CATEGORIES.filter((c) => visible.some((g) => g.category === c.id)).map((c) => (
+        <section key={c.id} className="rank-section">
+          <h2 className="rank-title">{c.title}</h2>
           {visible
-            .filter((g) => g.rank === r.id)
+            .filter((g) => g.category === c.id)
             .map((g) => (
               <GroupCard
                 key={g.key}
                 highlight={query.trim().toLowerCase() || undefined}
                 group={g}
+                job={job}
                 hqCounts={hqCounts[g.hqKey]}
                 setHqCounts={setHqCounts}
                 stats={stats}

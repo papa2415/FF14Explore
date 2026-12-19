@@ -28,6 +28,8 @@ export interface MissionRecipe {
   hq: boolean;
   reqCms: number;
   reqCtl: number;
+  /** 最低品質要求（0 = 無）：未達到時製作失敗 */
+  reqQ: number;
   /** 收藏價值門檻（最高收藏價值的百分比）：[低, 中, 高] */
   coll: [number, number, number] | null;
   /** 任務需求數量（0 = 非必要，例如半成品或可額外製作） */
@@ -59,6 +61,19 @@ export interface Mission {
   miracle: number;
   name: string;
   recipes: MissionRecipe[];
+  reward: MissionReward | null;
+}
+
+/** 任務報酬（任務選擇畫面顯示的基本值） */
+export interface MissionReward {
+  /** 宇宙信用點數 */
+  cosmo: number;
+  /** 星球信用點數（月球、法恩娜…） */
+  planet: number;
+  /** 宇宙研究資料：type 1–7 對應各職業的 I–VII；維持遊戲畫面的順序 */
+  research: { type: number; amount: number }[];
+  /** 道具（探索計畫票據） */
+  items: { id: number; amount: number }[];
 }
 
 export interface Consumable {
@@ -81,6 +96,13 @@ export interface GameData {
   /** 技能 key → 繁中名稱（繁中服尚未推出的技能沒有名稱） */
   actions: Record<string, string>;
   weathers: Record<string, string>;
+  /** 報酬的繁中名稱：planet 以星球 ID、items 以道具 ID、research 以職業 ID 為鍵（research[職業][type - 1]） */
+  rewardNames: {
+    cosmo: string;
+    planet: Record<string, string>;
+    items: Record<string, string>;
+    research: Record<string, string[]>;
+  };
   levelAdjust: number[];
   rlvls: Record<string, RecipeLevel>;
   consumables: Consumable[];

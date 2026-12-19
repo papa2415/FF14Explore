@@ -5,7 +5,28 @@ import { describe, expect, it, vi } from 'vitest';
 import rawData from '../src/data/gamedata.json';
 import type { GameData } from '../src/data/types';
 import { buildSettings, collectableScore, CrafterStats, hqPercent } from '../src/sim/settings';
-import { buildGroups, DEFAULT_STATS, loadHqCounts, loadSettings, PLANET_IDS, saveHqCounts } from '../src/app/model';
+import {
+  buildGroups,
+  categoryOf,
+  chainOf,
+  CATEGORIES,
+  conditionText,
+  DEFAULT_STATS,
+  loadHqCounts,
+  loadSettings,
+  memberMatches,
+  membersFor,
+  missionNote,
+  missionsOf,
+  PLANET_IDS,
+  qualityRequirementTag,
+  qualityWarning,
+  rewardItems,
+  rewardText,
+  saveHqCounts,
+} from '../src/app/model';
+import { exportPlanetText } from '../src/app/exportText';
+import { DEFAULT_MACRO_OPTIONS } from '../src/macro/format';
 import { A, ACTION_KEYS } from '../src/sim/actions';
 import { simulate } from '../src/sim/sim';
 import { solve } from '../src/solver/solver';
@@ -145,6 +166,13 @@ it('舊版存檔沒有掌握設定時預設開啟，已保存的關閉值會保�
     store.set('ff14-cosmic-macro:v2', JSON.stringify({ stats: { ...DEFAULT_STATS, manipulation: false } }));
     expect(loadSettings().stats.manipulation).toBe(false);
 
+    // 顯示職業：沒有存過時為全部職業；0（木工師）也要保留；不合法的值改回全部
+    expect(loadSettings().job).toBeNull();
+    for (const [saved, expected] of [[0, 0], [7, 7], [8, null], [-1, null], ['1', null], [1.5, null]] as const) {
+      store.set('ff14-cosmic-macro:v2', JSON.stringify({ job: saved }));
+      expect(loadSettings().job, `job ${saved}`).toBe(expected);
+    }
+
     // 手動調整的 HQ 數量：只保留格式正確的項目
     saveHqCounts({ '1:2': [0, 3] });
     store.set('ff14-cosmic-macro:hq:v1', JSON.stringify({ ...JSON.parse(store.get('ff14-cosmic-macro:hq:v1')!), bad: [-1], worse: 'x' }));
@@ -236,12 +264,181 @@ describe('依配方數值分組', () => {
     }
   });
 
-  it('渴望灣 D-1 為 4026 / 5760 / 40，並依級別編號', () => {
+  it('渴望灣 D-1 為 4026 / 5760 / 40，並依分類編號', () => {
     const groups = buildGroups(0, lv100, {});
     expect(groups[0].label).toBe('D-1');
     const s = groups[0].setup.settings;
     expect([s.maxProgress, s.maxQuality, s.maxDurability]).toEqual([4026, 5760, 40]);
     const labels = groups.map((g) => g.label);
     expect(new Set(labels).size).toBe(labels.length);
+  });
+});
+
+describe('任務分類', () => {
+  const cat = (id: number) => categoryOf(mission(id));
+
+  it('A階基礎任務含【高難】，臨時任務分時間限定與天氣限定，連續任務跟第一段同類（法恩娜鍛造師）', () => {
+    expect([587, 593, 600].map(cat)).toEqual(['D', 'C', 'B']);
+    for (const id of [608, 613, 614, 618, 619, 620, 621, 622]) expect(cat(id), `mission ${id}`).toBe('A');
+    for (const id of [616, 623, 624, 625, 626, 627, 628]) expect(cat(id), `mission ${id}`).toBe('T');
+    for (const id of [615, 617]) expect(cat(id), `mission ${id}`).toBe('W');
+    expect(cat(1010)).toBe('R');
+  });
+
+  it('ET 00:00 開始的任務也算時間限定，條件文字正確', () => {
+    for (const id of [40, 581, 658]) expect(cat(id), `mission ${id}`).toBe('T');
+    expect(conditionText(mission(40))).toBe('ET 00:00–01:59');
+    expect(conditionText(mission(658))).toBe('ET 00:00–03:59');
+    expect(conditionText(mission(616))).toBe('ET 20:00–23:59');
+    expect(conditionText(mission(617))).toBe('天氣：小雨');
+    expect(conditionText(mission(613))).toBeNull();
+  });
+
+  it('連續任務標出前一個任務與第一段的條件', () => {
+    expect(chainOf(mission(628)).head.id).toBe(626);
+    expect(chainOf(mission(628)).depth).toBe(2);
+    expect(missionNote(mission(627))).toBe(`接續「${mission(626).name}」（ET 12:00–13:59）`);
+    expect(missionNote(mission(628))).toBe(`接續「${mission(627).name}」（第一段 ET 12:00–13:59）`);
+    expect(missionNote(mission(619))).toBe(`接續「${mission(618).name}」`);
+    expect(missionNote(mission(616))).toBe('ET 20:00–23:59');
+  });
+
+  it('分組不再有 EX 編號，組內任務的分類與難度一致', () => {
+    const expected: Record<number, { total: number; A: number; T: number; W: number }> = {
+      0: { total: 51, A: 15, T: 9, W: 4 },
+      1: { total: 47, A: 12, T: 11, W: 3 },
+    };
+    for (const planet of PLANET_IDS) {
+      const groups = buildGroups(planet, lv100, {});
+      for (const g of groups) {
+        expect(g.label).not.toMatch(/^EX/);
+        for (const m of g.members) {
+          expect(categoryOf(m.mission)).toBe(g.category);
+          expect(m.mission.group).toBe(g.level);
+        }
+      }
+      const e = expected[planet];
+      if (!e) continue;
+      const count = (c: string) => groups.filter((g) => g.category === c).length;
+      expect([groups.length, count('A'), count('T'), count('W')]).toEqual([e.total, e.A, e.T, e.W]);
+    }
+  });
+
+  it('法恩娜 619（基礎連續）與 623（時間限定）數值相同，但分在不同組', () => {
+    const groups = buildGroups(1, lv100, {});
+    const of = (id: number) => groups.find((g) => g.members.some((m) => m.mission.id === id))!;
+    expect(of(619).category).toBe('A');
+    expect(of(623).category).toBe('T');
+    expect(of(619)).not.toBe(of(623));
+    expect(of(619).setup.settings).toEqual(of(623).setup.settings);
+  });
+
+  it('搜尋可以比對天氣與時段', () => {
+    const groups = buildGroups(1, lv100, {});
+    const rain = groups.filter((g) => g.members.some((m) => memberMatches(m, '小雨')));
+    expect(rain.length).toBeGreaterThan(0);
+    expect(rain.every((g) => g.category === 'W')).toBe(true);
+    expect(groups.some((g) => g.members.some((m) => memberMatches(m, 'et 12:00')))).toBe(true);
+  });
+});
+
+describe('任務報酬與品質要求', () => {
+  it('報酬與遊戲任務畫面相同：基本值，研究資料照資料順序（608 的截圖是 17、14、III 12、II 12、I 12）', () => {
+    expect(rewardItems(mission(608)).map((it) => [it.kind, it.icon, it.amount])).toEqual([
+      ['cosmo', '宇', 17],
+      ['planet', '法', 14],
+      ['research', 'III', 12],
+      ['research', 'II', 12],
+      ['research', 'I', 12],
+    ]);
+    expect(rewardText(mission(608))).toBe('報酬：宇宙信用點數 17・法恩娜信用點數 14・鍛造宇宙資料III 12・II 12・I 12');
+    expect(mission(628).reward).toEqual({
+      cosmo: 98,
+      planet: 65,
+      research: [
+        { type: 5, amount: 34 },
+        { type: 4, amount: 50 },
+        { type: 3, amount: 50 },
+      ],
+      items: [{ id: 47594, amount: 115 }],
+    });
+    expect(rewardText(mission(628))).toBe('報酬：宇宙信用點數 98・法恩娜信用點數 65・鍛造宇宙資料V 34・IV 50・III 50・法恩娜探索計畫票據 115');
+    expect(rewardItems(mission(1)).find((it) => it.kind === 'planet')).toMatchObject({ name: '月球信用點數', icon: '月' });
+    // 所有任務的報酬都有繁中名稱（沒有用到備用名稱）
+    for (const m of data.missions) {
+      expect(m.reward, `mission ${m.id}`).not.toBeNull();
+      for (const it of rewardItems(m)) expect(it.name, `mission ${m.id}`).not.toMatch(/^(宇宙資料|道具 |星球信用點數)/);
+    }
+  });
+
+  it('要求滿品質的配方：標籤與未達品質的警告', () => {
+    const [plating, rod] = mission(616).recipes;
+    expect([plating.reqQ, rod.reqQ]).toEqual([29700, 0]);
+    expect(mission(628).recipes.map((r) => r.reqQ)).toEqual([23000, 32300]);
+    expect(qualityRequirementTag(29700, 29700)).toBe('需滿品質');
+    expect(qualityRequirementTag(20000, 29700)).toBe('需品質 ≥ 20000');
+    expect(qualityRequirementTag(0, 29700)).toBeNull();
+    expect(qualityWarning(29699, 29700)).toContain('29700');
+    expect(qualityWarning(29700, 29700)).toBeNull();
+    expect(qualityWarning(100, 0)).toBeNull();
+  });
+
+  it('分類名稱沿用繁中服用語', () => {
+    const titles = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.title]));
+    expect(titles.D).toBe('D階任務');
+    expect(titles.T).toBe('臨時任務・時間限定任務');
+    expect(titles.W).toBe('臨時任務・天氣限定任務');
+    expect(buildGroups(1, lv100, {}).some((g) => g.label === '天氣-1')).toBe(true);
+  });
+});
+
+describe('顯示職業', () => {
+  it('只取所選職業的任務，同一任務的多個同組配方合併成一筆', () => {
+    const groups = buildGroups(0, lv100, {});
+    const g71 = groups.find((g) => g.members.some((m) => m.mission.id === 71))!;
+    expect(membersFor(g71, 1).every((m) => m.mission.job === 1)).toBe(true);
+    expect(membersFor(g71, null)).toBe(g71.members);
+    const merged = missionsOf(membersFor(g71, 1));
+    expect(merged).toHaveLength(1);
+    expect(merged[0].mission.id).toBe(71);
+    expect(merged[0].recipes).toHaveLength(3);
+    // 木工師（ID 0）也要能篩選
+    expect(membersFor(g71, 0).length).toBeGreaterThan(0);
+    expect(membersFor(g71, 0).every((m) => m.mission.job === 0)).toBe(true);
+  });
+
+  it('選了職業時搜尋只比對該職業的任務（法恩娜「小雨」在木工師與鍛造師命中不同組）', () => {
+    const groups = buildGroups(1, lv100, {});
+    const hits = (job: number) => groups.filter((g) => membersFor(g, job).some((m) => memberMatches(m, '小雨'))).map((g) => g.label);
+    const crp = hits(0);
+    const bsm = hits(1);
+    expect(crp.length).toBeGreaterThan(0);
+    expect(bsm.length).toBeGreaterThan(0);
+    expect(crp.some((l) => bsm.includes(l))).toBe(false);
+  });
+
+  it('匯出：選了職業時附上該職業的任務、條件與獎勵；全部職業時不列', () => {
+    const groups = buildGroups(1, lv100, {}).filter((g) => g.category === 'T');
+    const opts = {
+      planet: 1,
+      stats: lv100,
+      buffs: {},
+      groups,
+      hqCounts: {},
+      macro: { ...DEFAULT_MACRO_OPTIONS },
+      effective: { craftsmanship: lv100.craftsmanship, control: lv100.control, cp: lv100.cp },
+    };
+    const bsm = exportPlanetText({ ...opts, job: 1 });
+    expect(bsm).toContain('職業：鍛造師');
+    expect(bsm).toContain(`・${mission(628).name}`);
+    expect(bsm).toContain('｜接續「');
+    expect(bsm).toContain('　報酬：宇宙信用點數 98・法恩娜信用點數 65・鍛造宇宙資料V 34・IV 50・III 50・法恩娜探索計畫票據 115');
+    expect(bsm).toContain('需滿品質');
+    // 甲冑師的同名任務（670）做的是圓形玻璃花窗，不應出現
+    expect(mission(670).name).toBe(mission(628).name);
+    expect(bsm).not.toContain('異星的圓形玻璃花窗');
+    const all = exportPlanetText({ ...opts, job: null });
+    expect(all).not.toContain('職業：');
+    expect(all).not.toContain('報酬：');
   });
 });

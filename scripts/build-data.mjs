@@ -4,8 +4,9 @@
  *
  * 從 FFXIV 解包資料（CSV）整理出繁中服已開放的宇宙探索（Cosmic Exploration）生產任務：
  *   - 任務（WKSMissionUnit）與其配方、需求數量、任務專用技能
- *   - 配方數值（Recipe / RecipeLevelTable / GathererCrafterLvAdjustTable）
+ *   - 配方數值（Recipe / RecipeLevelTable / GathererCrafterLvAdjustTable），含最低品質要求
  *   - 收藏價值門檻（WKSMissionToDoEvalutionRefin）
+ *   - 任務獎勵（WKSMissionReward）：宇宙信用點數、星球信用點數、宇宙研究資料、探索計畫票據
  *   - 繁中名稱（任務、道具、職業、星球、天氣、技能）
  *
  * 資料來源：
@@ -24,6 +25,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, '.cache', 'csv');
+// --refresh 時先下載到暫存目錄，建置成功後才取代快取與版本記錄（中途失敗不會留下混用的版本）
+const STAGING = path.join(ROOT, '.cache', 'csv-refresh');
 const OUT = path.join(ROOT, 'src', 'data', 'gamedata.json');
 const REFRESH = process.argv.includes('--refresh');
 
@@ -43,6 +46,30 @@ const PLANET_RANGES = [
 // 任務專用技能
 const ACTION_STELLAR_STEADY_HAND = 46843;
 const ACTION_MATERIAL_MIRACLE = 41269;
+
+// 宇宙信用點數（道具）
+const ITEM_COSMOCREDIT = 45690;
+
+// 繁中服 WKSMissionReward 的欄位順序與國際服不同、而且沒有 BaseDronebits（生產任務皆為 0）：第 1..17 欄依序對應
+const TC_REWARD_COLS = [
+  'ExpModifier[0]',
+  'ExpModifier[1]',
+  'ExpModifier[2]',
+  'CosmoCredits',
+  'PlanetCredits',
+  'Unknown19',
+  'Tool[0]',
+  'TypeIndex[0]',
+  'ResearchReward[0]',
+  'Tool[1]',
+  'TypeIndex[1]',
+  'ResearchReward[1]',
+  'Tool[2]',
+  'TypeIndex[2]',
+  'ResearchReward[2]',
+  'Item',
+  'ItemCount',
+];
 
 // 巨集會用到的技能：key -> [sheet, rowId]（皆取刻木匠版本，所有職業名稱相同）
 const ACTION_IDS = {
@@ -129,16 +156,21 @@ function parseCsv(text) {
   return rows;
 }
 
+/** 各語言資料下載時使用的提交（main() 開始時由 resolveSource 決定，與輸出的版本資訊相同） */
+const SOURCE_REFS = {};
+
 /** 下載（或讀取快取）一張表，回傳 { names, rows: Map<id, string[]> } */
 async function loadSheet(lang, sheet) {
-  const file = path.join(CACHE, lang, `${sheet}.csv`);
+  const file = path.join(REFRESH ? STAGING : CACHE, lang, `${sheet}.csv`);
   let text;
   try {
     if (REFRESH) throw new Error('refresh');
     text = await fs.readFile(file, 'utf8');
   } catch {
     const src = SOURCES[lang];
-    const url = `https://raw.githubusercontent.com/${src.repo}/${src.branch}/${src.dir}${sheet}.csv`;
+    // 從記錄的同一個提交下載，避免與快取中其他表的版本混用（查不到提交時才用分支）
+    const ref = SOURCE_REFS[lang] ?? src.branch;
+    const url = `https://raw.githubusercontent.com/${src.repo}/${ref}/${src.dir}${sheet}.csv`;
     process.stdout.write(`  下載 ${lang}/${sheet}.csv ... `);
     const res = await fetch(url);
     if (!res.ok) {
@@ -199,26 +231,79 @@ async function fetchCommit(repo, branch) {
 }
 
 /**
- * 快取 CSV 對應的上游提交。只在重新下載時向 GitHub 查詢，
- * 避免版本資訊比快取的資料新。
+ * 決定這次建置使用的資料版本，下載與輸出的版本資訊共用同一個提交：
+ * 非 --refresh 時依序使用快取記錄（_commit.json）、上一次輸出的版本、上游最新；
+ * --refresh 時取上游最新，查不到就停止（記錄在建置成功後才寫入，見 commitRefresh）。
  */
-async function sourceCommit(lang, src, previous) {
+async function resolveSource(lang, src, previous) {
+  if (REFRESH) {
+    const latest = await fetchCommit(src.repo, src.branch);
+    if (!latest?.sha) throw new Error(`--refresh：無法取得 ${src.repo} 的最新提交，已停止更新（快取與資料都沒有變更）`);
+    return latest;
+  }
   const file = path.join(CACHE, lang, '_commit.json');
   let info = null;
-  if (!REFRESH) {
-    try {
-      return JSON.parse(await fs.readFile(file, 'utf8'));
-    } catch {
-      // 舊快取沒有記錄時，沿用上一次輸出的版本資訊
-      if (previous?.repo === src.repo && previous.sha) info = { sha: previous.sha, date: previous.date, message: previous.message };
-    }
+  try {
+    info = JSON.parse(await fs.readFile(file, 'utf8'));
+  } catch {
+    // 沒有快取記錄時，沿用上一次輸出的版本，重建出相同版本的資料
+    if (previous?.repo === src.repo && previous.sha) info = { sha: previous.sha, date: previous.date, message: previous.message };
   }
-  info ??= await fetchCommit(src.repo, src.branch);
-  if (info) {
+  if (!info?.sha) info = await fetchCommit(src.repo, src.branch);
+  if (info?.sha) {
+    // 之後補抓缺少的表也會用這個提交下載，所以可以先寫入
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, JSON.stringify(info));
   }
   return info;
+}
+
+const TMP_OUT = `${OUT}.tmp`;
+
+/** 先寫暫存檔再改名，避免寫到一半留下不完整的檔案 */
+async function writeAtomic(file, text) {
+  await fs.writeFile(TMP_OUT, text);
+  await fs.rename(TMP_OUT, file);
+}
+
+const ignoreMissing = (e) => {
+  if (e?.code !== 'ENOENT') throw e;
+};
+
+/** 還原步驟失敗時只記錄（讓原本的錯誤繼續往外丟），方便人工復原 */
+const restore = (from, to) =>
+  fs.rename(from, to).catch((e) => console.error(`還原失敗：請手動把 ${path.relative(ROOT, from)} 改回 ${path.relative(ROOT, to)}`, e));
+
+/**
+ * --refresh 建置成功後：寫入版本記錄 → 以暫存目錄取代快取 → 寫出 gamedata.json。
+ * 任何一步失敗都還原原本的快取，gamedata.json 也維持舊版。
+ */
+async function commitRefresh(sourceInfo, outText) {
+  for (const lang of Object.keys(SOURCES)) {
+    await fs.mkdir(path.join(STAGING, lang), { recursive: true });
+    await fs.writeFile(path.join(STAGING, lang, '_commit.json'), JSON.stringify(sourceInfo[lang]));
+  }
+  await fs.writeFile(TMP_OUT, outText);
+  const old = `${CACHE}-old`;
+  await fs.rm(old, { recursive: true, force: true });
+  let movedOld = false;
+  try {
+    await fs.rename(CACHE, old).then(() => (movedOld = true), ignoreMissing);
+    await fs.rename(STAGING, CACHE);
+  } catch (e) {
+    if (movedOld) await restore(old, CACHE);
+    throw e;
+  }
+  try {
+    await fs.rename(TMP_OUT, OUT);
+  } catch (e) {
+    // 新快取放回暫存（稍後刪除），舊快取放回原處
+    await restore(CACHE, STAGING);
+    if (movedOld) await restore(old, CACHE);
+    throw e;
+  }
+  // 新資料已生效，舊快取刪不掉只提醒
+  await fs.rm(old, { recursive: true, force: true }).catch((e) => console.warn(`警告：無法刪除舊快取 ${path.relative(ROOT, old)}`, e));
 }
 
 // ---------------------------------------------------------------------------
@@ -226,6 +311,17 @@ async function sourceCommit(lang, src, previous) {
 // ---------------------------------------------------------------------------
 
 async function main() {
+  if (REFRESH) await fs.rm(STAGING, { recursive: true, force: true });
+  const previous = await fs
+    .readFile(OUT, 'utf8')
+    .then((t) => JSON.parse(t).meta?.sources ?? {})
+    .catch(() => ({}));
+  const sourceInfo = {};
+  for (const [lang, src] of Object.entries(SOURCES)) {
+    sourceInfo[lang] = await resolveSource(lang, src, previous[lang]);
+    SOURCE_REFS[lang] = sourceInfo[lang]?.sha ?? null;
+  }
+
   console.log('讀取資料表…');
   const S = {};
   const need = (lang, sheet) => (S[`${lang}/${sheet}`] ??= loadSheet(lang, sheet));
@@ -241,6 +337,9 @@ async function main() {
     recipe: await need('en', 'Recipe'),
     rlvl: await need('en', 'RecipeLevelTable'),
     adjust: await need('en', 'GathererCrafterLvAdjustTable'),
+    reward: await need('en', 'WKSMissionReward'),
+    toolClass: await need('en', 'WKSCosmoToolClass'),
+    territory: await need('en', 'WKSTerritoryInfo'),
   };
 
   const tc = {
@@ -253,6 +352,8 @@ async function main() {
     action: await need('tc', 'Action'),
     baseParam: await need('tc', 'BaseParam'),
     recipe: await need('tc', 'Recipe'),
+    reward: await need('tc', 'WKSMissionReward'),
+    toolName: await need('tc', 'WKSCosmoToolName'),
   };
   for (const [key, sheet] of Object.entries(tc)) if (!sheet) throw new Error(`無法讀取繁中服資料表：${key}`);
 
@@ -394,6 +495,8 @@ async function main() {
         hq: bool(rr[RC.col('CanHq')]),
         reqCms: int(rr[RC.col('RequiredCraftsmanship')]),
         reqCtl: int(rr[RC.col('RequiredControl')]),
+        // 最低品質要求：未達到時製作失敗（宇宙探索的高難+半成品與部分成品要求滿品質）
+        reqQ: int(rr[RC.col('RequiredQuality')]),
         coll,
         qty: required.get(itemId) ?? 0,
       });
@@ -409,6 +512,39 @@ async function main() {
         const e = int(sr[en.special.col('EndTimeHour')]);
         cond = w ? { weather: w } : { start: s, end: e };
       }
+    }
+
+    // 報酬（任務選擇畫面顯示的基本值）
+    const RW = en.reward;
+    const rewardId = r[U.col('MissionReward')];
+    const rw = RW.rows.get(rewardId);
+    let reward = null;
+    if (rw) {
+      const research = [];
+      for (let i = 0; i < 3; i++) {
+        const amount = int(rw[RW.col(`ResearchReward[${i}]`)]);
+        const type = int(rw[RW.col(`TypeIndex[${i}]`)]);
+        const tool = int(rw[RW.col(`Tool[${i}]`)]);
+        if (!amount || !type) continue;
+        if (tool !== job + 1) warnings.push(`任務 ${id} 的研究資料屬於工具類別 ${tool}，與職業 ${JOB_ABBR[job]} 不符`);
+        research.push({ type, amount });
+      }
+      // 研究資料維持欄位順序（遊戲任務畫面也照這個順序顯示，例如 III、II、I）
+      const items = [];
+      const rewardItem = int(rw[RW.col('Item')]);
+      const rewardCount = int(rw[RW.col('ItemCount')]);
+      if (rewardItem && rewardCount) items.push({ id: rewardItem, amount: rewardCount });
+      reward = { cosmo: int(rw[RW.col('CosmoCredits')]), planet: int(rw[RW.col('PlanetCredits')]), research, items };
+
+      // 與繁中服逐欄比對（數值取國際服，與其他欄位一致）
+      const trw = tc.reward.rows.get(rewardId);
+      if (!trw) warnings.push(`繁中服沒有任務 ${id} 的獎勵資料 ${rewardId}`);
+      else {
+        const diff = TC_REWARD_COLS.filter((name, i) => int(trw[i + 1]) !== int(rw[RW.col(name)]));
+        if (diff.length) warnings.push(`任務 ${id} 的獎勵與繁中服不同：${diff.join(', ')}`);
+      }
+    } else {
+      warnings.push(`任務 ${id} 沒有獎勵資料 ${rewardId}`);
     }
 
     missions.push({
@@ -429,9 +565,13 @@ async function main() {
       miracle,
       name: missionName,
       recipes,
+      reward,
     });
   }
   missions.sort((a, b) => a.id - b.id);
+  if (tc.reward.names.length !== TC_REWARD_COLS.length + 1) {
+    warnings.push(`繁中服 WKSMissionReward 的欄位數改變（${tc.reward.names.length - 1}），獎勵比對可能不正確`);
+  }
 
   // --- 星球（只列出有任務的星球） -------------------------------------------
   const planets = PLANET_RANGES.filter((p) => missions.some((m) => m.planet === p.id)).map((p) => {
@@ -449,6 +589,7 @@ async function main() {
     pf: TR.col('DifficultyFactor', 27),
     qf: TR.col('QualityFactor', 28),
     df: TR.col('DurabilityFactor', 29),
+    reqQ: TR.col('RequiredQuality', 30),
   };
   let overridden = 0;
   for (const m of missions) {
@@ -483,6 +624,42 @@ async function main() {
     control: nameOf('baseParam', 71),
     cp: nameOf('baseParam', 11),
   };
+
+  // --- 獎勵名稱（繁中） -------------------------------------------------------
+  // 星球信用點數：WKSTerritoryInfo 的 Item（Unknown5 為星球 ID）
+  const planetCredit = {};
+  for (const [, tr] of en.territory.rows) {
+    const item = int(tr[en.territory.col('Item')]);
+    const planetId = int(tr[en.territory.col('Unknown5')]);
+    if (item && planets.some((p) => p.id === planetId) && !(planetId in planetCredit)) planetCredit[planetId] = nameOf('item', item);
+  }
+  for (const p of planets) if (!planetCredit[p.id]) warnings.push(`找不到星球 ${p.name} 的信用點數名稱`);
+  // 研究資料：WKSCosmoToolClass 第 (職業 + 1) 列的 Types[i].Name → WKSCosmoToolName
+  const researchNames = {};
+  for (const j of jobs) {
+    const row = en.toolClass.rows.get(String(j.id + 1));
+    researchNames[j.id] = Array.from({ length: 7 }, (_, i) => {
+      const nameId = row ? int(row[en.toolClass.col(`Types[${i}].Name`)]) : 0;
+      return nameId ? nameOf('toolName', nameId) : '';
+    });
+  }
+  const rewardItems = {};
+  for (const m of missions) {
+    for (const it of m.reward?.items ?? []) {
+      rewardItems[it.id] ??= nameOf('item', it.id);
+      if (!rewardItems[it.id]) warnings.push(`獎勵道具 ${it.id} 沒有繁中名稱`);
+    }
+    for (const rs of m.reward?.research ?? []) {
+      if (!researchNames[m.job][rs.type - 1]) warnings.push(`任務 ${m.id} 的研究資料種類 ${rs.type} 沒有繁中名稱`);
+    }
+  }
+  const rewardNames = {
+    cosmo: nameOf('item', ITEM_COSMOCREDIT),
+    planet: planetCredit,
+    items: rewardItems,
+    research: researchNames,
+  };
+  if (!rewardNames.cosmo) warnings.push('找不到宇宙信用點數的繁中名稱');
 
   // --- 天氣名稱 -----------------------------------------------------------
   const weathers = {};
@@ -531,27 +708,32 @@ async function main() {
   const rlvls = {};
   for (const id of [...usedRlvls].sort((a, b) => a - b)) rlvls[id] = rlvlRow(id);
 
-  const previous = await fs
-    .readFile(OUT, 'utf8')
-    .then((t) => JSON.parse(t).meta?.sources ?? {})
-    .catch(() => ({}));
   const meta = {
     generatedAt: new Date().toISOString(),
     sources: {},
   };
   for (const [lang, src] of Object.entries(SOURCES)) {
-    meta.sources[lang] = { repo: src.repo, ...(await sourceCommit(lang, src, previous[lang])) };
+    meta.sources[lang] = { repo: src.repo, ...(sourceInfo[lang] ?? {}) };
   }
 
-  const out = { meta, jobs, planets, params, actions, weathers, levelAdjust, rlvls, consumables, missions };
+  const out = { meta, jobs, planets, params, actions, weathers, rewardNames, levelAdjust, rlvls, consumables, missions };
+  const outText = JSON.stringify(out);
   await fs.mkdir(path.dirname(OUT), { recursive: true });
-  await fs.writeFile(OUT, JSON.stringify(out));
+  if (REFRESH) {
+    await commitRefresh(sourceInfo, outText);
+    console.log('  已用新下載的資料取代快取');
+  } else {
+    await writeAtomic(OUT, outText);
+  }
   const recipeCount = missions.reduce((n, m) => n + m.recipes.length, 0);
-  console.log(`完成：${missions.length} 個任務、${recipeCount} 個配方 → ${path.relative(ROOT, OUT)} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
+  console.log(`完成：${missions.length} 個任務、${recipeCount} 個配方 → ${path.relative(ROOT, OUT)} (${(outText.length / 1024).toFixed(0)} KB)`);
   for (const w of warnings) console.warn('警告：' + w);
 }
 
-main().catch((e) => {
+main().catch(async (e) => {
   console.error(e);
+  // 失敗時丟棄暫存的下載與資料，原本的快取、版本記錄與 gamedata.json 保持不變
+  await fs.rm(TMP_OUT, { force: true }).catch(() => {});
+  if (REFRESH) await fs.rm(STAGING, { recursive: true, force: true }).catch(() => {});
   process.exit(1);
 });

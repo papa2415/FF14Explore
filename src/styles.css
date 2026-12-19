@@ -11,6 +11,17 @@
   --ok: #5fd39a;
   --bad: #ff8a80;
   --warn: #ffcc66;
+  /* 任務分類與難度的顏色 */
+  --c-d: #9fd8a5;
+  --c-c: #8ec5ff;
+  --c-b: #c6a8ff;
+  --c-a: #ffb870;
+  --c-time: #7fd3ff;
+  --c-weather: #8be0c0;
+  --c-ex: #ff8f8f;
+  --c-exp: #ff6fb1;
+  --c-crit: #ff6b6b;
+  --c-reward: #f5c46b;
   --radius: 12px;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Noto Sans Mono CJK TC', monospace;
   color-scheme: dark;
@@ -36,6 +47,16 @@
     --ok: #1d9a5c;
     --bad: #c8382d;
     --warn: #a86800;
+    --c-d: #256b29;
+    --c-c: #1458a8;
+    --c-b: #5e35a6;
+    --c-a: #934a00;
+    --c-time: #0a6396;
+    --c-weather: #0b6a4e;
+    --c-ex: #a52f25;
+    --c-exp: #9c1f61;
+    --c-crit: #a92d25;
+    --c-reward: #8a5a00;
     color-scheme: light;
   }
 }
@@ -180,7 +201,8 @@ button:focus-visible {
 
 @media (max-width: 860px) {
   .layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …)：避免料理下拉選單等長內容把版面撐得比手機螢幕寬 */
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidebar {
     position: static;
@@ -299,28 +321,28 @@ button:focus-visible {
   border: 1px solid var(--line);
 }
 .rank-D {
-  color: #9fd8a5;
+  color: var(--c-d);
 }
 .rank-C {
-  color: #8ec5ff;
+  color: var(--c-c);
 }
 .rank-B {
-  color: #c6a8ff;
+  color: var(--c-b);
 }
 .rank-A {
-  color: #ffb870;
+  color: var(--c-a);
 }
-.rank-EX {
-  color: #ff8f8f;
+.rank-T {
+  color: var(--c-time);
 }
-.rank-EXp {
-  color: #ff6fb1;
+.rank-W {
+  color: var(--c-weather);
 }
-.rank-大師 {
+.rank-M {
   color: var(--accent-2);
 }
-.rank-緊急 {
-  color: #ff6b6b;
+.rank-R {
+  color: var(--c-crit);
 }
 
 .tag {
@@ -340,6 +362,14 @@ button:focus-visible {
 .tag.info {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.tag.ex {
+  color: var(--c-ex);
+  border-color: color-mix(in srgb, var(--c-ex) 45%, transparent);
+}
+.tag.exp {
+  color: var(--c-exp);
+  border-color: color-mix(in srgb, var(--c-exp) 45%, transparent);
 }
 
 .note {
@@ -663,16 +693,22 @@ button.link {
   background: var(--bg-2);
   border-radius: 8px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 4px 16px;
 }
+/* 成員清單：左欄職業名稱、右欄任務內容（條件與報酬對齊任務名稱） */
+.members li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+}
 .job-chip {
-  display: inline-block;
-  min-width: 36px;
+  min-width: 4.4em;
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--accent);
-  margin-right: 6px;
+  white-space: nowrap;
 }
 .group-card .recipe-controls {
   margin: 10px 0 8px;
@@ -681,6 +717,110 @@ button.link {
   margin-left: 10px;
 }
 
+.member-note {
+  font-size: 0.78rem;
+  color: var(--c-time);
+}
+/* 報酬：仿遊戲任務畫面的「圖示＋數字」 */
+.member-reward {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 3px 0 6px;
+}
+.member-reward .reward-label {
+  font-size: 0.74rem;
+  color: var(--c-reward);
+}
+.reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.reward-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+.reward-icon.cosmo {
+  background: linear-gradient(135deg, #eef3fb, #9eb0cd);
+  color: #1f2a44;
+}
+.reward-icon.planet {
+  background: linear-gradient(135deg, #cfe3ff, #7f9fd6);
+  color: #13284a;
+}
+.reward-icon.planet.v0 {
+  background: linear-gradient(135deg, #fff0b3, #d9a63a);
+  color: #3d2a00;
+}
+.reward-icon.planet.v1 {
+  background: linear-gradient(135deg, #ffd0ef, #e27fd2);
+  color: #3d0f3a;
+}
+.reward-icon.research {
+  background: linear-gradient(135deg, #46557a, #232c45);
+  color: #f0f0f0;
+}
+.reward-icon.research.v2 {
+  color: #ffbf4d;
+}
+.reward-icon.research.v3 {
+  color: #ff6b6b;
+}
+.reward-icon.research.v4 {
+  color: #d0a6ff;
+}
+.reward-icon.research.v5 {
+  color: #6fd2ff;
+}
+.reward-icon.research.v6 {
+  color: #7be8b2;
+}
+.reward-icon.research.v7 {
+  color: #ffdd55;
+}
+.reward-icon.item {
+  background: linear-gradient(135deg, #b4f3e8, #3ea6b3);
+  color: #0a2f35;
+}
+.reward-amount {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* 只顯示一個職業時任務很少：一行一個任務，報酬有足夠的寬度 */
+.members ul.single-job {
+  grid-template-columns: 1fr;
+}
+.job-field {
+  margin-bottom: 4px;
+}
+.quality-warning {
+  padding: 6px 0 0;
+  font-weight: 600;
+}
 .members li.hit {
   color: var(--accent-2);
 }

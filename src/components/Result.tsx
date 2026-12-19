@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { data } from '../app/model';
+import { data, qualityWarning } from '../app/model';
 import { EXTENDED_TIME_LIMIT_MS, type SolveStatus } from '../app/solveStore';
 import type { MissionRecipe } from '../data/types';
 import { actionName, buildMacros, macroSeconds, type MacroOptions } from '../macro/format';
@@ -114,9 +114,11 @@ export function ResultView({
   const macros = buildMacros(data, r.actions, macro);
   const secs = macroSeconds(r.actions, macro);
   const hqp = recipe.hq ? hqPercent(q, s.maxQuality) : null;
+  const qWarn = qualityWarning(q, recipe.reqQ);
 
   return (
     <div className="result">
+      {qWarn && <div className="error quality-warning">{qWarn}</div>}
       <div className="result-summary">
         {q >= s.maxQuality && <div className="badge ok">品質全滿</div>}
         <div>

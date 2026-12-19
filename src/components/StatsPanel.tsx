@@ -39,6 +39,21 @@ export function StatsPanel({ settings, update, effective }: Props) {
 
   return (
     <div className="card stats-panel">
+      <label className="field job-field">
+        <span>顯示職業</span>
+        <select
+          value={settings.job ?? ''}
+          onChange={(e) => update({ job: e.target.value === '' ? null : Number(e.target.value) })}
+        >
+          <option value="">全部職業</option>
+          {data.jobs.map((j) => (
+            <option key={j.id} value={j.id}>
+              {j.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="muted small-text">選擇後只列出該職業的任務名稱與報酬；素質與巨集仍所有職業共用。</p>
       <h2>製作素質</h2>
       <p className="muted small-text">所有職業共用。請填套用專家之證、食物與藥水前的素質。</p>
       <div className="stat-grid">
