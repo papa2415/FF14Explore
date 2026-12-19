@@ -80,6 +80,10 @@ export function StatsPanel({ settings, update, effective }: Props) {
           />
           使用「{MANIPULATION}」（需完成 {MANIPULATION_LEVEL} 級職業任務學會）
         </label>
+        <label>
+          <input type="checkbox" checked={settings.cosmicTool} onChange={e => update({ cosmicTool: e.target.checked })} />
+          使用宇宙工具（助手高品質 ×1.75）
+        </label>
       </div>
 
       <h3>食物 / 藥水</h3>

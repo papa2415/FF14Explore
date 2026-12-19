@@ -4,12 +4,14 @@ import {
   defaultHqCounts,
   difficultyLabel,
   groupSetup,
+  hasTicketReward,
   memberMatches,
   membersFor,
   missionNote,
   missionsOf,
   qualityRequirementTag,
   rewardItems,
+  type GroupMember,
   type RecipeGroup,
 } from '../app/model';
 import { cancelSolve, requestSolve, solveKey, usableResult, useSolveStatus } from '../app/solveStore';
@@ -28,9 +30,10 @@ interface Props {
   stats: CrafterStats;
   buffs: Buffs;
   macro: MacroOptions;
+  onAssist: (selection: GroupMember & { hq: number[] }) => void;
 }
 
-export const GroupCard = memo(function GroupCard({ highlight, group, job, hqCounts, setHqCounts, stats, buffs, macro }: Props) {
+export const GroupCard = memo(function GroupCard({ highlight, group, job, hqCounts, setHqCounts, stats, buffs, macro, onAssist }: Props) {
   const setup = groupSetup(group, hqCounts, stats, buffs);
   const s = setup.settings;
   const key = solveKey(s);
@@ -84,6 +87,9 @@ export const GroupCard = memo(function GroupCard({ highlight, group, job, hqCoun
                   ? `（${data.jobs[job]?.name ?? ''} ${missions.length} 個任務，巨集 ${jobsCount} 職業共用）`
                   : `（${jobsCount} 職業共用，${missions.length} 個任務）`}
               </span>
+              {missions.some(({ mission }) => hasTicketReward(mission)) && (
+                <span className="ticket-hint">展開使用高難製作助手</span>
+              )}
             </summary>
             <ul className={job != null ? 'single-job' : undefined}>
               {missions.map(({ mission, recipes }) => {
@@ -114,6 +120,17 @@ export const GroupCard = memo(function GroupCard({ highlight, group, job, hqCoun
                               <b className="reward-amount">{it.amount}</b>
                             </span>
                           ))}
+                          {hasTicketReward(mission) && (
+                            <button
+                              type="button"
+                              className="open-assistant"
+                              aria-haspopup="dialog"
+                              aria-label={`高難製作助手 · ${data.jobs[mission.job]?.name} · ${mission.name} · ${recipes[0].name}`}
+                              onClick={() => onAssist({ mission, recipe: recipes[0], hq })}
+                            >
+                              <span aria-hidden="true">✦</span> 高難製作助手
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>

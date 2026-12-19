@@ -352,6 +352,7 @@ async function main() {
     action: await need('tc', 'Action'),
     baseParam: await need('tc', 'BaseParam'),
     recipe: await need('tc', 'Recipe'),
+    rlvl: await need('tc', 'RecipeLevelTable'),
     reward: await need('tc', 'WKSMissionReward'),
     toolName: await need('tc', 'WKSCosmoToolName'),
   };
@@ -373,6 +374,12 @@ async function main() {
   const rlvlRow = (id) => {
     const r = R.rows.get(String(id));
     if (!r) throw new Error(`RecipeLevelTable ${id} 不存在`);
+    const tr = tc.rlvl.rows.get(String(id));
+    if (!tr) throw new Error(`繁中服 RecipeLevelTable ${id} 不存在`);
+    const conditionsFlag = int(tr[tc.rlvl.col('ConditionsFlag')]);
+    if (conditionsFlag !== int(r[R.col('ConditionsFlag')])) {
+      warnings.push(`配方等級 ${id} 的製作狀態與國際服不同，改用繁中服 ConditionsFlag=${conditionsFlag}`);
+    }
     return {
       jobLevel: int(r[R.col('ClassJobLevel')]),
       progress: int(r[R.col('Difficulty')]),
@@ -383,6 +390,7 @@ async function main() {
       progressMod: int(r[R.col('ProgressModifier')]),
       qualityMod: int(r[R.col('QualityModifier')]),
       stars: int(r[R.col('Stars')]),
+      conditionsFlag,
     };
   };
   const levelAdjust = [];

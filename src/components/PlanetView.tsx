@@ -12,11 +12,13 @@ import {
   saveHqCounts,
   type AppSettings,
   type CategoryId,
+  type GroupMember,
 } from '../app/model';
 import { cancelAllSolves, getStatus, requestSolve, solveKey, usableResult, useStoreVersion } from '../app/solveStore';
 import type { MacroOptions } from '../macro/format';
 import type { Buffs } from '../sim/settings';
 import { GroupCard } from './GroupCard';
+import { CraftAssistant } from './CraftAssistant';
 
 interface Props {
   settings: AppSettings;
@@ -31,6 +33,7 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
   const planet = planets.includes(settings.planet) ? settings.planet : planets[0];
   const [category, setCategory] = useState<CategoryId | 'all'>('all');
   const [query, setQuery] = useState('');
+  const [assistant, setAssistant] = useState<(GroupMember & { hq: number[] }) | null>(null);
   const [hqCounts, setHqCountsState] = useState<Record<string, number[]>>(loadHqCounts);
   const setHqCounts = useCallback((key: string, counts: number[]) => setHqCountsState((s) => ({ ...s, [key]: counts })), []);
   useEffect(() => saveHqCounts(hqCounts), [hqCounts]);
@@ -178,7 +181,7 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
               </button>
             ))}
           </div>
-          <input type="search" placeholder="搜尋任務、道具名稱或天氣" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" placeholder="搜尋任務、道具、天氣或票據" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <p className="muted small-text">
           各職業同分類、同難度任務的配方數值相同，因此依任務分類、難度與「進展 / 品質 / 耐久」等數值分組，每組只需一個巨集。共 {groups.length} 組。
@@ -201,11 +204,23 @@ export function PlanetView({ settings, update, buffs, macro, effective }: Props)
                 stats={stats}
                 buffs={buffs}
                 macro={macro}
+                onAssist={setAssistant}
               />
             ))}
         </section>
       ))}
       {!visible.length && <div className="card empty">沒有符合條件的配方</div>}
+      {assistant && (
+        <CraftAssistant
+          member={assistant}
+          hq={assistant.hq}
+          stats={stats}
+          buffs={buffs}
+          cosmicTool={settings.cosmicTool}
+          onToolChange={cosmicTool => update({ cosmicTool })}
+          onClose={() => setAssistant(null)}
+        />
+      )}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   CATEGORIES,
   conditionText,
   DEFAULT_STATS,
+  hasTicketReward,
   loadHqCounts,
   loadSettings,
   memberMatches,
@@ -23,6 +24,7 @@ import {
   qualityWarning,
   rewardItems,
   rewardText,
+  saveSettings,
   saveHqCounts,
 } from '../src/app/model';
 import { exportPlanetText } from '../src/app/exportText';
@@ -71,6 +73,15 @@ describe('遊戲資料（繁中服）', () => {
         }
       }
     }
+  });
+
+  it('各配方等級保留製作狀態旗標，同組配方也可能有不同狀態', () => {
+    for (const record of Object.values(data.rlvls)) {
+      expect(Number.isInteger(record.conditionsFlag)).toBe(true);
+      expect(record.conditionsFlag).toBeGreaterThan(0);
+    }
+    expect(mission(71).recipes.map((r) => data.rlvls[r.rlvl].conditionsFlag)).toEqual([19, 67, 35]);
+    expect(mission(616).recipes.map((r) => data.rlvls[r.rlvl].conditionsFlag)).toEqual([995, 995]);
   });
 
   it('巨集用到的技能都有繁中名稱（尚未開放的宇宙穩手除外）', () => {
@@ -163,6 +174,9 @@ it('舊版存檔沒有掌握設定時預設開啟，已保存的關閉值會保�
   try {
     store.set('ff14-cosmic-macro:v2', JSON.stringify({ stats: { level: 90, craftsmanship: 4000, control: 4100, cp: 600, specialist: true } }));
     expect(loadSettings().stats).toEqual({ level: 90, craftsmanship: 4000, control: 4100, cp: 600, specialist: true, manipulation: true });
+    expect(loadSettings().cosmicTool).toBe(false);
+    saveSettings({ ...loadSettings(), cosmicTool: true });
+    expect(loadSettings().cosmicTool).toBe(true);
     store.set('ff14-cosmic-macro:v2', JSON.stringify({ stats: { ...DEFAULT_STATS, manipulation: false } }));
     expect(loadSettings().stats.manipulation).toBe(false);
 
@@ -343,6 +357,27 @@ describe('任務分類', () => {
 });
 
 describe('任務報酬與品質要求', () => {
+  it('票據任務涵蓋 48 個任務的 80 個配方，包含未標為高難度的配方', () => {
+    const missions = data.missions.filter(hasTicketReward);
+    const matches = data.missions.filter(mission => mission.recipes.some(recipe => memberMatches({ mission, recipe }, '票據')));
+    expect(matches).toEqual(missions);
+    expect(missions).toHaveLength(48);
+    expect(missions.flatMap((m) => m.recipes)).toHaveLength(80);
+    expect(missions.filter((m) => m.recipes.every((r) => !r.expert))).toHaveLength(16);
+    expect(missions.filter((m) => m.job === 1).map((m) => m.id)).toEqual([616, 617, 625, 626, 627, 628]);
+  });
+
+  it('只有發放正數探索計畫票據的任務才符合條件', () => {
+    const m = mission(628);
+    const withItem = (id: number, amount: number) => ({ ...m, reward: { ...m.reward!, items: [{ id, amount }] } });
+    expect(hasTicketReward({ ...m, reward: null })).toBe(false);
+    expect(hasTicketReward(mission(608))).toBe(false);
+    expect(hasTicketReward(withItem(45690, 10))).toBe(false);
+    expect(hasTicketReward(withItem(47594, 0))).toBe(false);
+    expect(hasTicketReward(withItem(47594, -1))).toBe(false);
+    expect(hasTicketReward(withItem(47594, 1))).toBe(true);
+  });
+
   it('報酬與遊戲任務畫面相同：基本值，研究資料照資料順序（608 的截圖是 17、14、III 12、II 12、I 12）', () => {
     expect(rewardItems(mission(608)).map((it) => [it.kind, it.icon, it.amount])).toEqual([
       ['cosmo', '宇', 17],

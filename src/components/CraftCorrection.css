@@ -1,0 +1,57 @@
+.craft-correction {
+  display: grid;
+  gap: 12px;
+}
+
+.correction-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.correction-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 8px 12px;
+}
+
+.correction-fields .field {
+  min-width: 0;
+}
+
+.craft-correction .field input,
+.craft-correction .field select {
+  font-size: 16px;
+}
+
+.craft-correction summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.craft-correction details .correction-fields {
+  margin-top: 8px;
+}
+
+.correction-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+
+.correction-expedience,
+.correction-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.correction-expedience {
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.correction-actions {
+  justify-content: flex-end;
+}

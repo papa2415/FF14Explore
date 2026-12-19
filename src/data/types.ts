@@ -10,6 +10,8 @@ export interface RecipeLevel {
   progressMod: number;
   qualityMod: number;
   stars: number;
+  /** 製作中可能出現的狀態位元遮罩，不代表出現機率 */
+  conditionsFlag: number;
 }
 
 export interface MissionRecipe {

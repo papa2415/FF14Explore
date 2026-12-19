@@ -104,9 +104,10 @@ export function missionNote(m: Mission): string | null {
   return `接續「${prev.name}」` + (headCond ? `（${head === prev ? '' : '第一段 '}${headCond}）` : '');
 }
 
-/** 搜尋比對：任務名稱、道具名稱與條件說明（小寫字串） */
+/** 搜尋比對：任務名稱、道具名稱、條件說明與票據任務（小寫字串） */
 export function memberMatches(member: GroupMember, q: string): boolean {
   const { mission, recipe } = member;
+  if (q === '票據') return hasTicketReward(mission);
   return `${mission.name} ${recipe.name} ${missionNote(mission) ?? ''}`.toLowerCase().includes(q);
 }
 
@@ -134,6 +135,12 @@ export function missionsOf(members: GroupMember[]): { mission: Mission; recipes:
 // ---- 報酬與品質要求 -----------------------------------------------------------
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+
+const PHAENNA_TICKET_ID = 47594;
+
+export function hasTicketReward(mission: Mission): boolean {
+  return mission.reward?.items.some((item) => item.id === PHAENNA_TICKET_ID && item.amount > 0) ?? false;
+}
 
 export interface RewardItem {
   kind: 'cosmo' | 'planet' | 'research' | 'item';
@@ -315,6 +322,8 @@ export interface MealChoice {
 export interface AppSettings {
   planet: number;
   stats: CrafterStats;
+  /** 僅影響逐步助手的高品質倍率，不影響通常狀態的巨集或其快取。 */
+  cosmicTool: boolean;
   meal: MealChoice | null;
   potion: MealChoice | null;
   macro: MacroOptions;
@@ -335,6 +344,7 @@ export function defaultSettings(): AppSettings {
   return {
     planet: PLANET_IDS[0] ?? 0,
     stats: { ...DEFAULT_STATS },
+    cosmicTool: false,
     meal: null,
     potion: null,
     macro: { ...DEFAULT_MACRO_OPTIONS },
@@ -366,6 +376,7 @@ export function loadSettings(): AppSettings {
       return {
         planet: s.planet !== undefined && PLANET_IDS.includes(s.planet) ? s.planet : d.planet,
         stats: loadStats(s.stats),
+        cosmicTool: s.cosmicTool === true,
         meal: s.meal ?? null,
         potion: s.potion ?? null,
         macro: { ...d.macro, ...(s.macro ?? {}) },
